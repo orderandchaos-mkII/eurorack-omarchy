@@ -16,9 +16,43 @@
 #include <cmath>
 #include <cstring>
 
+#if defined(__SSE__)
+#include <xmmintrin.h>
+#endif
+#if defined(__SSE3__)
+#include <pmmintrin.h>
+#endif
+
 namespace eurorack {
 
 namespace {
+
+// Prevent 50-100x x86 subnormal/denormal FPU stalls inside decaying filters,
+// reverbs, and muted envelopes on the real-time audio callback thread.
+inline void enableRtDenormalFlushOnce() {
+    thread_local bool configured = false;
+    if (configured)
+        return;
+    configured = true;
+#if defined(__SSE__)
+    _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
+#endif
+#if defined(__SSE3__)
+    _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
+#endif
+#if defined(__aarch64__)
+    uint64_t fpcr = 0;
+    asm volatile("mrs %0, fpcr" : "=r"(fpcr));
+    fpcr |= (1ULL << 24); // FZ bit
+    asm volatile("msr fpcr, %0" : : "r"(fpcr));
+#endif
+}
+
+inline int quantumForTier(int sampleRate, int tier) {
+    const int base = sampleRate >= 88200 ? 2048 : 1024;
+    const int clamped = std::clamp(tier, 0, 2);
+    return base << clamped; // 1024 / 2048 / 4096 @ 48 kHz (2x @ 96 kHz)
+}
 
 class FallbackAudioDevice : public QIODevice {
 public:
@@ -99,9 +133,11 @@ bool AudioOutputBackend::start(int sampleRate, QString *error) {
     m_xrunCount.store(0, std::memory_order_relaxed);
     m_smoothedLoadPct = 0.0;
     m_hasLastPwTime.store(false, std::memory_order_release);
-    m_wantsHigherQuantum.store(false, std::memory_order_relaxed);
     m_explicitLatencyEnv = qEnvironmentVariableIsSet("PIPEWIRE_LATENCY");
-    m_raisedQuantum = false;
+    m_appliedQuantumTier = m_explicitLatencyEnv
+                               ? 0
+                               : std::clamp(m_stickyWirelessTier.load(std::memory_order_relaxed), 0, 2);
+    m_desiredQuantumTier.store(m_appliedQuantumTier, std::memory_order_relaxed);
     m_lastPwTicks = 0;
     m_lastPwStep = 0;
     m_lastPwRateDenom = 0;
@@ -143,12 +179,12 @@ bool AudioOutputBackend::startPipeWire(int sampleRate, QString *error) {
         return false;
     }
 
-    // Match PipeWire's default ~21.3 ms quantum (1024 @ 48 kHz, 2048 @ 96 kHz)
-    // so heavy multi-row patches and network/AirPlay (RAOP) or Bluetooth sinks
-    // never starve on forced 5.3 ms wakeups. Respect explicit PIPEWIRE_LATENCY
-    // overrides and lower graph quanta requested by PipeWire / JACK settings.
-    const int defaultQuantum = sampleRate >= 88200 ? 2048 : 1024;
-    const QByteArray latencyProp = QStringLiteral("%1/%2").arg(defaultQuantum).arg(sampleRate).toUtf8();
+    // Match PipeWire's ~21.3 ms quantum on wired sinks (1024 @ 48 kHz, 2048 @ 96 kHz),
+    // and start directly at the remembered higher tier (2048 / 4096) when this session
+    // is streaming to a high-latency wireless AirPlay (RAOP) or Bluetooth sink so the
+    // first seconds of playback don't xrun on battery/powersave before adapting.
+    const int initialQuantum = quantumForTier(sampleRate, m_appliedQuantumTier);
+    const QByteArray latencyProp = QStringLiteral("%1/%2").arg(initialQuantum).arg(sampleRate).toUtf8();
     const QByteArray rateProp = QStringLiteral("1/%1").arg(sampleRate).toUtf8();
     pw_properties *props = pw_properties_new(
         PW_KEY_MEDIA_TYPE, "Audio",
@@ -255,6 +291,8 @@ void AudioOutputBackend::onPipeWireProcess() {
                            ? std::min(static_cast<uint32_t>(b->requested), maxFrames)
                            : maxFrames;
 
+    enableRtDenormalFlushOnce();
+
     const auto t0 = std::chrono::steady_clock::now();
     if (nFrames > 0)
         m_engine->renderInterleaved(dst, static_cast<int>(nFrames));
@@ -294,11 +332,22 @@ void AudioOutputBackend::onPipeWireProcess() {
         m_hasLastPwTime.store(true, std::memory_order_release);
 
         // High-latency sinks (e.g. AirPlay RAOP ~250 ms, Bluetooth A2DP ~150 ms) gain
-        // nothing from a smaller quantum and benefit from a 2048-frame buffer on battery.
+        // nothing from a tiny quantum and stutter far less with 2048/4096-frame buffers
+        // on battery powersave. Clear sticky tier if user switched back to a wired sink.
         const double delaySec = static_cast<double>(pwTime.delay) / static_cast<double>(pwTime.rate.denom);
-        const uint32_t hiQuantum = m_sampleRate >= 88200 ? 4096u : 2048u;
-        if (delaySec > 0.06 && nFrames < hiQuantum)
-            m_wantsHigherQuantum.store(true, std::memory_order_relaxed);
+        int curDesired = m_desiredQuantumTier.load(std::memory_order_relaxed);
+        if (delaySec > 0.12) {
+            m_stickyWirelessTier.store(2, std::memory_order_relaxed);
+            if (curDesired < 2)
+                m_desiredQuantumTier.store(2, std::memory_order_relaxed);
+        } else if (delaySec > 0.05) {
+            if (m_stickyWirelessTier.load(std::memory_order_relaxed) < 1)
+                m_stickyWirelessTier.store(1, std::memory_order_relaxed);
+            if (curDesired < 1)
+                m_desiredQuantumTier.store(1, std::memory_order_relaxed);
+        } else if (pwTime.delay > 0 && delaySec < 0.035) {
+            m_stickyWirelessTier.store(0, std::memory_order_relaxed);
+        }
     }
 
     if (nFrames > 0 && m_sampleRate > 0) {
@@ -316,21 +365,24 @@ void AudioOutputBackend::onPipeWireProcess() {
     }
     if (cycleXrun) {
         const int total = m_xrunCount.fetch_add(1, std::memory_order_relaxed) + 1;
-        const uint32_t hiQuantum = m_sampleRate >= 88200 ? 4096u : 2048u;
-        if (total >= 2 && nFrames < hiQuantum)
-            m_wantsHigherQuantum.store(true, std::memory_order_relaxed);
+        int curDesired = m_desiredQuantumTier.load(std::memory_order_relaxed);
+        if (total >= 4 && curDesired < 2)
+            m_desiredQuantumTier.store(2, std::memory_order_relaxed);
+        else if (total >= 1 && curDesired < 1)
+            m_desiredQuantumTier.store(1, std::memory_order_relaxed);
     }
 }
 
 void AudioOutputBackend::adaptLatencyIfNeeded() {
-    if (m_explicitLatencyEnv || m_raisedQuantum || !m_pw || !m_pw->loop || !m_pw->stream)
+    if (m_explicitLatencyEnv || !m_pw || !m_pw->loop || !m_pw->stream)
         return;
-    if (!m_wantsHigherQuantum.load(std::memory_order_relaxed))
+    const int desired = std::clamp(m_desiredQuantumTier.load(std::memory_order_relaxed), 0, 2);
+    if (desired <= m_appliedQuantumTier)
         return;
 
-    m_raisedQuantum = true;
-    const int hiQuantum = m_sampleRate >= 88200 ? 4096 : 2048;
-    const QByteArray latencyProp = QStringLiteral("%1/%2").arg(hiQuantum).arg(m_sampleRate).toUtf8();
+    m_appliedQuantumTier = desired;
+    const int targetQuantum = quantumForTier(m_sampleRate, desired);
+    const QByteArray latencyProp = QStringLiteral("%1/%2").arg(targetQuantum).arg(m_sampleRate).toUtf8();
     const spa_dict_item items[1] = {
         SPA_DICT_ITEM_INIT(PW_KEY_NODE_LATENCY, latencyProp.constData()),
     };

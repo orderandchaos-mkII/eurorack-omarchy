@@ -33,9 +33,9 @@ public:
     int renderLoadPercent() const { return m_renderLoadPercent.load(std::memory_order_relaxed); }
     int xrunCount() const { return m_xrunCount.load(std::memory_order_relaxed); }
 
-    // Called on the GUI thread (e.g., telemetry timer) to raise the PipeWire quantum
-    // once from 1024 -> 2048 frames when streaming to high-latency network/AirPlay or
-    // Bluetooth sinks (> 60 ms delay) or after repeated xruns. Safe no-op otherwise.
+    // Called on the GUI thread (e.g., telemetry timer) to raise or restore the
+    // PipeWire quantum (1024 -> 2048 -> 4096 @ 48 kHz; 2x @ 96 kHz) when streaming
+    // to high-latency AirPlay/Bluetooth sinks or after xruns. Safe no-op otherwise.
     void adaptLatencyIfNeeded();
 
     // Called from the PipeWire RT callback thread (zero locks, zero allocations).
@@ -60,9 +60,10 @@ private:
     std::unique_ptr<PwState> m_pw;
     double m_smoothedLoadPct = 0.0;
     std::atomic<bool> m_hasLastPwTime{false};
-    std::atomic<bool> m_wantsHigherQuantum{false};
+    std::atomic<int> m_desiredQuantumTier{0}; // 0=1024, 1=2048, 2=4096 (@ 48 kHz; 2x @ 96 kHz)
+    std::atomic<int> m_stickyWirelessTier{0}; // remembered across stop/start for AirPlay/BT sinks
     bool m_explicitLatencyEnv = false;
-    bool m_raisedQuantum = false;
+    int m_appliedQuantumTier = 0;
     uint64_t m_lastPwTicks = 0;
     uint64_t m_lastPwStep = 0;
     uint32_t m_lastPwRateDenom = 0;

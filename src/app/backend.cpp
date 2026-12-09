@@ -262,7 +262,9 @@ Backend::Backend(FilePicker *filePicker, bool loadUserPlugins, QObject *parent,
     m_telemetryTimer.setInterval(40);
     connect(&m_telemetryTimer, &QTimer::timeout, this, [this]() {
         if (!m_windowActive) {
-            m_engine.flushBackgroundIo();
+            if (m_hasBackgroundIoModules)
+                m_engine.flushBackgroundIo();
+            m_audio.adaptLatencyIfNeeded();
             return;
         }
         refreshTelemetryNow();
@@ -1461,7 +1463,7 @@ void Backend::setWindowActive(bool active) {
 }
 
 void Backend::updateTelemetryTimer() {
-    if (m_playing && (m_windowActive || m_hasBackgroundIoModules)) {
+    if (m_playing) {
         if (!m_telemetryTimer.isActive())
             m_telemetryTimer.start();
     } else {
