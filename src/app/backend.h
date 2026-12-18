@@ -30,6 +30,9 @@ class Backend : public QObject {
     Q_PROPERTY(bool playing READ playing NOTIFY playingChanged)
     Q_PROPERTY(int sampleRate READ sampleRate NOTIFY audioConfigChanged)
     Q_PROPERTY(QString audioBackendName READ audioBackendName NOTIFY audioConfigChanged)
+    Q_PROPERTY(QString latencyProfile READ latencyProfile NOTIFY audioConfigChanged)
+    Q_PROPERTY(int audioQuantum READ audioQuantum NOTIFY audioConfigChanged)
+    Q_PROPERTY(double audioLatencyMs READ audioLatencyMs NOTIFY audioConfigChanged)
     Q_PROPERTY(int renderLoadPercent READ renderLoadPercent NOTIFY telemetryChanged)
     Q_PROPERTY(int xrunCount READ xrunCount NOTIFY telemetryChanged)
     Q_PROPERTY(bool dirty READ dirty NOTIFY dirtyChanged)
@@ -105,6 +108,11 @@ public:
     bool playing() const { return m_playing; }
     int sampleRate() const { return m_engine.sampleRate(); }
     QString audioBackendName() const { return m_audio.backendName(); }
+    QString latencyProfile() const { return m_audio.latencyProfileName(); }
+    int audioQuantum() const { return m_audio.activeQuantum(); }
+    double audioLatencyMs() const { return m_audio.nominalLatencyMs(); }
+    QString pipeWireNodeName() const { return m_audio.pipeWireNodeName(); }
+    bool hasExplicitLatencyEnv() const { return m_audio.hasExplicitLatencyEnv(); }
     int renderLoadPercent() const { return m_audio.renderLoadPercent(); }
     int xrunCount() const { return m_audio.xrunCount(); }
     bool dirty() const { return m_dirty; }
@@ -169,6 +177,7 @@ public:
     Q_INVOKABLE bool startAudio();
     Q_INVOKABLE void stopAudio();
     Q_INVOKABLE bool setSampleRate(int sampleRate);
+    Q_INVOKABLE bool setLatencyProfile(const QString &profile, bool persist = true);
     Q_INVOKABLE void resetRack();
 
     Q_INVOKABLE void addRackRow();

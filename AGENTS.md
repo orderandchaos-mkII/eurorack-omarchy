@@ -40,6 +40,15 @@ src/
 plugins/
 └── orchestra/                # First external shared-library plugin (libeurorack_orchestra.so)
 
+tools/
+└── conformance_main.cpp      # Standalone eurorack-conformance CLI (parity, DSP matrix audit, bench)
+
+docs/
+├── creating-modules.md
+├── performance-patterns.md
+├── mcp.md                    # MCP & Omarchy Studio interop contract (23 tools)
+└── conformance.md            # Standalone render-parity & plugin conformance guide
+
 research/                     # Imported eurorack-js research corpus + new plugin module specs
 ├── README.md                 # Research standard and canonical module record index
 ├── module-queue.md           # Candidate backlog (candidate -> researching -> spec-ready -> implementing -> done)
@@ -101,6 +110,9 @@ extern "C" const eurorack::PluginManifest *eurorack_plugin_manifest_v1();
 ./bin/test -V                            # Full offscreen QtTest suite
 /usr/lib/qt6/bin/qmllint --unqualified disable src/qml/*.qml
 ./build/eurorack check <patch.json>      # Headless patch validator
+./build/eurorack-conformance audit --matrix --strict-voltage --strict-reset
+./build/eurorack-conformance record --builtin --duration 4 --out baseline.json
+./build/eurorack-conformance verify baseline.json --strict
 omarchy agent look app -- ./build/eurorack
 omarchy agent look app --theme catppuccin-latte -- ./build/eurorack
 omarchy agent look app --language da -- ./build/eurorack

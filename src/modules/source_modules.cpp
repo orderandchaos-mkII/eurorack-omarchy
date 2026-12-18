@@ -1075,6 +1075,7 @@ public:
         m_freezeLatched = false;
         m_lastFreezeTrig = false;
         m_first = true;
+        m_rng.reseed(404);
     }
 
 private:
@@ -1618,12 +1619,14 @@ public:
                 std::fill(m_lines[ch][static_cast<size_t>(l)].begin(), m_lines[ch][static_cast<size_t>(l)].end(), 0.0f);
                 m_lineWrite[ch][static_cast<size_t>(l)] = 0;
                 m_lineDc[ch][static_cast<size_t>(l)] = 0.0;
-                m_curDelay[ch][static_cast<size_t>(l)] = 200.0;
+                m_curDelay[ch][static_cast<size_t>(l)] = 0.0;
             }
         }
         std::fill(m_apBufL.begin(), m_apBufL.end(), 0.0f);
         std::fill(m_apBufR.begin(), m_apBufR.end(), 0.0f);
         m_apIdxL = m_apIdxR = 0;
+        m_cachedToneSmooth = -1.0;
+        m_cachedToneCoeff = 0.1;
         m_toneStateL = m_toneStateR = 0.0;
         m_outDcL = m_outDcR = 0.0;
         m_osL.reset();

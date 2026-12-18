@@ -1152,6 +1152,7 @@ public:
         m_prevRawIn = 0.0;
         m_extBias = 0.0;
         m_extX1 = m_extX2 = 0.0;
+        m_rng.reseed(7711);
     }
 
 private:

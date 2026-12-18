@@ -140,6 +140,7 @@ public:
         m_pendulumDir = 1;
         m_playsOnStep = 1;
         m_lastDirection = -1;
+        m_rng.reseed(17);
         *m_ledSteps[0] = 1.0;
     }
 
@@ -612,9 +613,11 @@ public:
         m_hasTriggered = false;
         m_burstCount = 0;
         m_burstIdx = 0;
+        m_burstTimes.fill(0);
         m_sampleCursor = 0;
         m_windowEndSample = 0;
         m_nextTempoSample = 0;
+        m_lastTempoBpm = -1.0;
         m_outLeft = 0;
         m_tempoLeft = 0;
         m_eocLeft = 0;
@@ -622,6 +625,8 @@ public:
         m_lastPing = false;
         m_hasPing = false;
         m_pingElapsed = 0;
+        m_pingPeriod = 24000.0;
+        m_rng.reseed(8080);
     }
 
 private:

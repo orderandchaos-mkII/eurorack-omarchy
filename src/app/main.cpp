@@ -37,9 +37,10 @@ constexpr const char *kAppVersion = "0.1.0";
 
 void printUsage(QTextStream &out) {
     out << "Usage:\n"
-        << "  eurorack [patch.json|patch.js]      Open the modular synthesizer window\n"
+        << "  eurorack [--latency balanced|studio|live] [patch.json|patch.js]\n"
+        << "                                      Open the modular synthesizer window\n"
         << "  eurorack check <patch> [--json]     Validate a patch file without a display\n"
-        << "  eurorack --mcp                      Run the stdio MCP bridge to a live window\n"
+        << "  eurorack --mcp [--socket <path>]    Run the stdio MCP bridge to a live window\n"
         << "  eurorack --version                  Print version and exit\n"
         << "  eurorack --help                     Show this help and exit\n";
 }
@@ -130,10 +131,18 @@ int main(int argc, char *argv[]) {
             return 0;
         }
         if (qstrcmp(arg, "--mcp") == 0) {
+            QString customSock;
+            for (int j = 1; j < argc; ++j) {
+                const QString a = QString::fromLocal8Bit(argv[j]);
+                if (a == QStringLiteral("--socket") && j + 1 < argc)
+                    customSock = QString::fromLocal8Bit(argv[++j]);
+                else if (a.startsWith(QStringLiteral("--socket=")))
+                    customSock = a.mid(9);
+            }
             QCoreApplication mcpApp(argc, argv);
             mcpApp.setApplicationName("eurorack");
             mcpApp.setApplicationVersion(kAppVersion);
-            return McpServer::runStdioBridge();
+            return McpServer::runStdioBridge(customSock);
         }
     }
 
@@ -142,10 +151,26 @@ int main(int argc, char *argv[]) {
 
     // Reject unknown flags before QGuiApplication aborts when no display exists.
     QString initialPatchPath;
+    QString cliLatencyProfile;
     for (int i = 1; i < argc; ++i) {
         const QString arg = QString::fromLocal8Bit(argv[i]);
         if (arg == QStringLiteral("open") && i == 1)
             continue;
+        if (arg == QStringLiteral("--latency") || arg.startsWith(QStringLiteral("--latency="))) {
+            QString val;
+            if (arg.startsWith(QStringLiteral("--latency="))) {
+                val = arg.mid(10);
+            } else if (i + 1 < argc) {
+                val = QString::fromLocal8Bit(argv[++i]);
+            }
+            if (!eurorack::AudioOutputBackend::parseLatencyProfile(val, nullptr)) {
+                QTextStream err(stderr);
+                err << "Unknown latency profile: " << val << " (use balanced, studio, or live)\n";
+                return 1;
+            }
+            cliLatencyProfile = val;
+            continue;
+        }
         if (arg.startsWith(QLatin1Char('-'))) {
             QTextStream err(stderr);
             err << "Unknown option: " << arg << '\n';
@@ -210,6 +235,8 @@ int main(int argc, char *argv[]) {
                          translator.unregisterPluginCatalog(pluginId);
                      });
 
+    if (!cliLatencyProfile.isEmpty())
+        backend.setLatencyProfile(cliLatencyProfile, false);
     if (!initialPatchPath.isEmpty())
         backend.loadPatchFromFile(initialPatchPath);
 

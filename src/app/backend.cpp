@@ -264,7 +264,8 @@ Backend::Backend(FilePicker *filePicker, bool loadUserPlugins, QObject *parent,
         if (!m_windowActive) {
             if (m_hasBackgroundIoModules)
                 m_engine.flushBackgroundIo();
-            m_audio.adaptLatencyIfNeeded();
+            if (m_audio.adaptLatencyIfNeeded())
+                emit audioConfigChanged();
             return;
         }
         refreshTelemetryNow();
@@ -787,12 +788,19 @@ void Backend::loadSettings() {
     if (parseErr.error != QJsonParseError::NoError || !doc.isObject())
         return;
 
-    const QJsonArray dirs = doc.object().value(QStringLiteral("patchLibraryDirs")).toArray();
+    const QJsonObject rootObj = doc.object();
+    const QJsonArray dirs = rootObj.value(QStringLiteral("patchLibraryDirs")).toArray();
     m_patchLibraryDirs.clear();
     for (const QJsonValue &v : dirs) {
         const QString p = QDir::cleanPath(v.toString().trimmed());
         if (!p.isEmpty() && !m_patchLibraryDirs.contains(p))
             m_patchLibraryDirs.append(p);
+    }
+    eurorack::AudioOutputBackend::LatencyProfile savedProfile = eurorack::AudioOutputBackend::LatencyProfile::Balanced;
+    if (eurorack::AudioOutputBackend::parseLatencyProfile(
+            rootObj.value(QStringLiteral("latencyProfile")).toString(), &savedProfile)) {
+        m_audio.setLatencyProfile(savedProfile);
+        emit audioConfigChanged();
     }
     updatePatchLibraryWatchers();
     scanPatchLibraries();
@@ -811,6 +819,7 @@ bool Backend::saveSettings() const {
     QJsonObject root;
     root.insert(QStringLiteral("version"), 1);
     root.insert(QStringLiteral("patchLibraryDirs"), dirs);
+    root.insert(QStringLiteral("latencyProfile"), m_audio.latencyProfileName());
 
     QSaveFile file(m_settingsPath);
     file.setDirectWriteFallback(false);
@@ -1532,6 +1541,25 @@ bool Backend::setSampleRate(int sampleRate) {
     emit audioConfigChanged();
     if (wasPlaying)
         return startAudio();
+    return true;
+}
+
+bool Backend::setLatencyProfile(const QString &profile, bool persist) {
+    eurorack::AudioOutputBackend::LatencyProfile parsed = eurorack::AudioOutputBackend::LatencyProfile::Balanced;
+    if (!eurorack::AudioOutputBackend::parseLatencyProfile(profile, &parsed)) {
+        setError(tr("Unknown latency profile: %1").arg(profile));
+        return false;
+    }
+    if (m_audio.latencyProfile() == parsed) {
+        clearError();
+        return true;
+    }
+    m_audio.setLatencyProfile(parsed);
+    if (persist)
+        saveSettings();
+    clearError();
+    emit audioConfigChanged();
+    emit telemetryChanged();
     return true;
 }
 
@@ -3228,7 +3256,8 @@ void Backend::refreshTelemetryNow() {
 
     const double peakL = std::round(snap.masterPeakL * 100.0) / 100.0;
     const double peakR = std::round(snap.masterPeakR * 100.0) / 100.0;
-    m_audio.adaptLatencyIfNeeded();
+    if (m_audio.adaptLatencyIfNeeded())
+        emit audioConfigChanged();
     const int loadPct = m_audio.renderLoadPercent();
     const int xruns = m_audio.xrunCount();
     const bool metaChanged = (peakL != m_masterPeakL || peakR != m_masterPeakR

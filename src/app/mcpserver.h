@@ -20,9 +20,8 @@ class Backend;
 class QLocalSocket;
 
 // Local Desktop MCP server (JSON-RPC 2.0 over Unix domain socket + stdio bridge `eurorack --mcp`).
-// Exposes eurorack-js's live rack tools directly to local AI agents (Antigravity, Claude Code, Codex, etc.):
-//   get_rack, describe_modules, validate_script, apply_draft, map_midi_cc,
-//   perform_controls (smooth eased multi-knob sweeps), debug_rack, measure_audio, present_step.
+// Exposes live rack control, patching, audio analysis, deterministic WAV bounce, and audio config
+// directly to Omarchy Studio and local AI agents (Antigravity, Claude Code, Codex, etc.).
 class McpServer : public QObject {
     Q_OBJECT
 
@@ -92,6 +91,8 @@ private:
     QJsonObject toolSavePatch(const QJsonObject &args, bool *isError);
     QJsonObject toolLoadPatch(const QJsonObject &args, bool *isError);
     QJsonObject toolInspectModules(const QJsonObject &args, bool *isError);
+    QJsonObject toolSetAudioConfig(const QJsonObject &args, bool *isError);
+    QJsonObject toolRenderWav(const QJsonObject &args, bool *isError);
 
     struct ClientState {
         QByteArray buf;

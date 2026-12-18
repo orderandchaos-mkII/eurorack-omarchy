@@ -271,14 +271,20 @@ public:
         std::fill(m_bufL.begin(), m_bufL.end(), 0.0f);
         std::fill(m_bufR.begin(), m_bufR.end(), 0.0f);
         m_write = 0;
+        m_sinceTap = 0;
+        m_tapDelayMs = 400.0;
         m_hasTap = false;
         m_lastTap = false;
         m_delayInitialized = false;
         m_clockLeft = 0;
         m_clockCounter = 0.0;
+        m_wowPhase = 0.0;
+        m_flutterPhase = 0.0;
         m_dropoutEnv = 1.0;
         m_hpInL = m_hpOutL = m_lpStateL = 0.0;
         m_hpInR = m_hpOutR = m_lpStateR = 0.0;
+        m_timeSlew.reset(0.0);
+        m_rng.reseed(201);
     }
 
 private:
@@ -1747,6 +1753,7 @@ public:
         m_samplesSinceGrain = m_syncPeriod = m_sinceSync = m_hitHighSamples = 0;
         m_lastGate = 0.0;
         m_lastModLength = -1.0;
+        m_rng.reseed(31415);
     }
 
 private:

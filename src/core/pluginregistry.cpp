@@ -315,6 +315,54 @@ bool PluginRegistry::unregisterPlugin(const QString &pluginId, const QStringList
     return true;
 }
 
+bool PluginRegistry::loadPluginFile(const QString &filePath, QString *error) {
+    const QFileInfo fi(filePath);
+    if (!fi.exists() || !fi.isFile()) {
+        if (error)
+            *error = QStringLiteral("Plugin file does not exist: %1").arg(filePath);
+        return false;
+    }
+    const QString fileName = fi.fileName();
+    auto *lib = new QLibrary(fi.absoluteFilePath(), this);
+    if (!lib->load()) {
+        if (error)
+            *error = QStringLiteral("%1: %2").arg(fileName, lib->errorString());
+        lib->deleteLater();
+        return false;
+    }
+    auto entry = reinterpret_cast<PluginEntryFn>(lib->resolve(kPluginEntrySymbol));
+    if (!entry) {
+        if (error)
+            *error = QStringLiteral("%1: missing symbol %2").arg(fileName, QString::fromLatin1(kPluginEntrySymbol));
+        lib->unload();
+        lib->deleteLater();
+        return false;
+    }
+    const PluginManifest *manifest = entry();
+    if (!manifest) {
+        if (error)
+            *error = QStringLiteral("%1: plugin entry returned null").arg(fileName);
+        lib->unload();
+        lib->deleteLater();
+        return false;
+    }
+    PluginManifest resolved = *manifest;
+    if (resolved.translationDirectory.isEmpty() && !resolved.id.isEmpty()) {
+        const QString siblingI18n = fi.dir().absoluteFilePath(resolved.id + QStringLiteral(".i18n"));
+        if (QDir(siblingI18n).exists())
+            resolved.translationDirectory = siblingI18n;
+    }
+    QString regError;
+    if (!registerPlugin(resolved, &regError)) {
+        if (error)
+            *error = QStringLiteral("%1: %2").arg(fileName, regError);
+        lib->unload();
+        lib->deleteLater();
+        return false;
+    }
+    return true;
+}
+
 int PluginRegistry::loadPluginsFromDirectory(const QString &directoryPath, QStringList *errors) {
     QDir dir(directoryPath);
     if (!dir.exists())
@@ -323,45 +371,11 @@ int PluginRegistry::loadPluginsFromDirectory(const QString &directoryPath, QStri
     int loaded = 0;
     const QStringList entries = dir.entryList({QStringLiteral("*.so")}, QDir::Files | QDir::Readable, QDir::Name);
     for (const QString &fileName : entries) {
-        const QString filePath = dir.absoluteFilePath(fileName);
-        auto *lib = new QLibrary(filePath, this);
-        if (!lib->load()) {
-            if (errors)
-                errors->append(QStringLiteral("%1: %2").arg(fileName, lib->errorString()));
-            lib->deleteLater();
-            continue;
-        }
-        auto entry = reinterpret_cast<PluginEntryFn>(lib->resolve(kPluginEntrySymbol));
-        if (!entry) {
-            if (errors)
-                errors->append(QStringLiteral("%1: missing symbol %2").arg(fileName, QString::fromLatin1(kPluginEntrySymbol)));
-            lib->unload();
-            lib->deleteLater();
-            continue;
-        }
-        const PluginManifest *manifest = entry();
-        if (!manifest) {
-            if (errors)
-                errors->append(QStringLiteral("%1: plugin entry returned null").arg(fileName));
-            lib->unload();
-            lib->deleteLater();
-            continue;
-        }
-        PluginManifest resolved = *manifest;
-        if (resolved.translationDirectory.isEmpty() && !resolved.id.isEmpty()) {
-            const QString siblingI18n = dir.absoluteFilePath(resolved.id + QStringLiteral(".i18n"));
-            if (QDir(siblingI18n).exists())
-                resolved.translationDirectory = siblingI18n;
-        }
-        QString regError;
-        if (!registerPlugin(resolved, &regError)) {
-            if (errors)
-                errors->append(QStringLiteral("%1: %2").arg(fileName, regError));
-            lib->unload();
-            lib->deleteLater();
-            continue;
-        }
-        ++loaded;
+        QString err;
+        if (loadPluginFile(dir.absoluteFilePath(fileName), &err))
+            ++loaded;
+        else if (errors && !err.isEmpty())
+            errors->append(err);
     }
     return loaded;
 }

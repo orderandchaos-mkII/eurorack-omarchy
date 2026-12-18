@@ -6,7 +6,7 @@ A native C++17 and Qt Quick modular synthesizer and Eurorack emulator for Omarch
 
 ## Features
 
-- **Studio-Grade Audio Engine**: Native PipeWire real-time streaming (`libpipewire-0.3`, lock-free audio callback, 48 kHz / 96 kHz selectable, 64-bit internal DSP mix bus with per-sample smoothing and soft-knee headroom limiter), live DSP load & XRun telemetry, and MPRIS2 hardware media-key (`XF86AudioPlay`) transport control.
+- **Studio-Grade Audio Engine**: Native PipeWire real-time streaming (`libpipewire-0.3`, lock-free audio callback, 48 kHz / 96 kHz selectable, clickable **Balanced 21.3 ms / Studio 5.3 ms / Live 2.7 ms** quantum profiles + `PIPEWIRE_LATENCY` override, 64-bit internal DSP mix bus with per-sample smoothing and soft-knee headroom limiter), live DSP load & XRun telemetry, and MPRIS2 hardware media-key (`XF86AudioPlay`) transport control.
 - **Industrial Eurorack Interface**: True proportional 84 HP rack layout (up to 16 stacked rows, edge-to-edge rails, analytical GPU `CurveRenderer` knobs/cables and `CurveTextRendering` silkscreen, multi-selection with `Ctrl`/`Shift`-click, `Ctrl+C`/`Ctrl+V` copy-paste, drag-and-drop reordering, and 6-print generative `SPACER` panels) following Omarchy's live theme (`colors.toml`, light/dark mode, Hyprland rounding) and desktop language.
 - **Plugin-First Architecture & Orchestra Plugin Pack**: Every built-in and external module registers atomically through `eurorack::PluginRegistry` with strict voltage, port (`octo-link` trunk support), parameter, and translation catalog contracts (`eurorack_plugin_manifest_v1`). Ships with the first external shared-library plugin pack, **`Orchestra`** (`libeurorack_orchestra.so` — 7 acoustic-modeled orchestral modules grouped cleanly under standard sidebar categories with plugin sub-headers):
   - **Voices**: `STRINGS` (4-voice bowed string section: VN/VA/VC/CB), `BRASS` (Horn/Trumpet/Trombone/Tuba with lip-reed bloom), `WINDS` (Flute/Clarinet/Oboe bore models), `TIMPANI` (6-mode kettledrum with live pedal glissando & hand damp), `HARP` (4-voice stereo Extended Karplus-Strong), `CHOIR` (4-singer continuous A–E–I–O–U vocal-tract formants)
@@ -19,9 +19,9 @@ A native C++17 and Qt Quick modular synthesizer and Eurorack emulator for Omarch
   - **Modulation**: `ADSR`, `LFO`, `Quad LFO`, `OCHD` (8 organic LFOs), `RND`, `ENVF`, `FUNC`, `CHAOS`, `CMP2`
   - **Effects & Dynamics**: `FOLD`, `SAT`, `WARM`, `CRUSH`, `STRIP`, `TGATE`, `COMP`, `DLY`, `TAPE`, `CHORUS`, `PHASER`, `FLANGER`, `VERB`, `SHIMMER`, `LOOP`, `GRANULITA`, `VOCODER`
   - **Utilities, Routing & Analyzers**: `VCA`, `MIX`, `ATTN`, `SLEW`, `MULT`, `MUTES`, `S+H`, `LOGIC`, `PWM`, `RING`, `MATRIX`, `OCTO TX` / `OCTO RX`, `DB`, `SCOPE`, `SPECTRUM`, `SPECTRO`, `PLOT`, `PITCH`, `JOY`, `CV REC`, `REC` (24-bit stereo WAV recording via `libsndfile` to `~/Music/Eurorack/`), `SPACER`, `OUT`
-- **User Patch Libraries & 99 Built-in Patches**: Register any number of local folders in **Patches (`P`)** via the native XDG Desktop Portal folder picker (persisted atomically and watched live). Scoped tabs (`My Libraries`, `Featured`, `Module Demos`, `All`) keep your personal patch libraries cleanly separated from single-module demo patches.
+- **User Patch Libraries, 60-Track Anthology & 99 Built-in Patches**: Register any number of local folders in **Patches (`P`)** via the native XDG Desktop Portal folder picker (persisted atomically and watched live). Scoped tabs (`My Libraries`, `Featured`, `Module Demos`, `All`) keep your personal patch libraries cleanly separated from single-module demo patches. Also includes 60 self-playing multi-row Anthology sample patches spanning 20 genres in [samples/](samples/) (documented in [samples/ANTHOLOGY.md](samples/ANTHOLOGY.md)).
 - **Diagnostics, Voltage Probe & Native Audio Analysis**: Live hovered-socket voltage/frequency probe (`V`), rack connection analyzer drawer (`D`), and native C++ stereo Audio Analysis drawer (`I` — peak, RMS, crest, DC offset, stereo correlation/width, ITU-R BS.1770 K-weighted LUFS, and 2048-pt Welch FFT spectrum).
-- **Local Desktop MCP Server & Headless CLI**: Built-in JSON-RPC 2.0 MCP server over `$XDG_RUNTIME_DIR/eurorack.sock` (`eurorack --mcp`) exposing 11 live tools, plus display-free CLI commands (`eurorack check <patch> [--json]`, `--help`, `--version`).
+- **Local Desktop MCP Server, Omarchy Studio Interop & Standalone Conformance CLI**: Built-in JSON-RPC 2.0 MCP server over `$XDG_RUNTIME_DIR/eurorack.sock` (`eurorack --mcp`) exposing 23 live tools (including `set_audio_config` and deterministic 24-bit `render_wav` stem bounce; see [docs/mcp.md](docs/mcp.md)), display-free CLI commands (`eurorack check <patch> [--json]`, `--latency studio|live`, `--help`, `--version`), and the standalone **`eurorack-conformance`** binary for seeded byte-exact Float32 render parity, plugin contract auditing, and p50/p95/p99 latency profiling ([docs/conformance.md](docs/conformance.md)).
 - **ALSA MIDI In/Out & MIDI Learn**: Event-driven ALSA Sequencer input & output (`libasound`) with port selection, MIDI Clock sync, C4–C5 test keyboard (`M`), and one-click MIDI CC Learn persisted in Patch Schema v3 `.json` and `.midi(...)` Patch Script definitions.
 - **Patch Code Interoperability**: Built-in **Patch Code Workbench** (`Ctrl+\``) parses, evaluates, and exports canonical `eurorack-js` JavaScript Patch Script and Patch Schema v3 `.json` files.
 
@@ -57,6 +57,9 @@ A native C++17 and Qt Quick modular synthesizer and Eurorack emulator for Omarch
 ./bin/test -V
 cmake --install build --prefix ~/.local
 eurorack check path/to/patch.json --json
+eurorack-conformance audit --matrix --strict-voltage
+eurorack-conformance record --builtin --duration 4 --out baseline.json
+eurorack-conformance verify baseline.json --strict
 ```
 
 ## Module Research & Contributing

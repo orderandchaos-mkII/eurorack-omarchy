@@ -204,6 +204,7 @@ public:
     bool registerPlugin(const PluginManifest &manifest, QString *error = nullptr);
     bool unregisterPlugin(const QString &pluginId, const QStringList &activeModuleTypes = {},
                           QString *error = nullptr);
+    bool loadPluginFile(const QString &filePath, QString *error = nullptr);
     int loadPluginsFromDirectory(const QString &directoryPath, QStringList *errors = nullptr);
 
     bool hasModule(const QString &moduleId) const;

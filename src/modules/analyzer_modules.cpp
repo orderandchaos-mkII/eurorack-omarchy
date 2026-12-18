@@ -672,6 +672,11 @@ public:
         m_recording = false;
         m_playing = false;
         m_eolLeft = 0;
+        m_lastReset = false;
+        m_lastRecTrig = false;
+        m_lastClk = false;
+        m_slew1.reset(0.0);
+        m_slew2.reset(0.0);
     }
 
 private:

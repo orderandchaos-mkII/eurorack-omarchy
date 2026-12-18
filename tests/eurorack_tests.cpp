@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickItem>
@@ -3626,6 +3627,313 @@ private slots:
             QVERIFY(std::abs(sd1[0] - 0.4f) < 1e-4f);
             QVERIFY(std::abs(sd2[0] - (-0.7f)) < 1e-4f);
         }
+    }
+
+    void pipeWireLatencyProfilesPersistAndScaleWithSampleRate() {
+        using LP = eurorack::AudioOutputBackend::LatencyProfile;
+        QCOMPARE(eurorack::AudioOutputBackend::quantumForProfile(48000, LP::Balanced, 0), 1024);
+        QCOMPARE(eurorack::AudioOutputBackend::quantumForProfile(48000, LP::Balanced, 1), 2048);
+        QCOMPARE(eurorack::AudioOutputBackend::quantumForProfile(48000, LP::Balanced, 2), 4096);
+        QCOMPARE(eurorack::AudioOutputBackend::quantumForProfile(96000, LP::Balanced, 0), 2048);
+        QCOMPARE(eurorack::AudioOutputBackend::quantumForProfile(48000, LP::Studio, 2), 256);
+        QCOMPARE(eurorack::AudioOutputBackend::quantumForProfile(96000, LP::Studio, 2), 512);
+        QCOMPARE(eurorack::AudioOutputBackend::quantumForProfile(48000, LP::Live, 2), 128);
+        QCOMPARE(eurorack::AudioOutputBackend::quantumForProfile(96000, LP::Live, 2), 256);
+
+        LP parsed = LP::Balanced;
+        QVERIFY(eurorack::AudioOutputBackend::parseLatencyProfile(QStringLiteral("studio"), &parsed));
+        QCOMPARE(parsed, LP::Studio);
+        QVERIFY(eurorack::AudioOutputBackend::parseLatencyProfile(QStringLiteral("ultra-low"), &parsed));
+        QCOMPARE(parsed, LP::Live);
+        QVERIFY(!eurorack::AudioOutputBackend::parseLatencyProfile(QStringLiteral("invalid-mode"), &parsed));
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString settingsPath = dir.filePath(QStringLiteral("settings.json"));
+
+        {
+            Backend backend(nullptr, false, nullptr, settingsPath);
+            QCOMPARE(backend.latencyProfile(), QStringLiteral("balanced"));
+            QCOMPARE(backend.audioQuantum(), 1024);
+            QVERIFY(std::abs(backend.audioLatencyMs() - 21.3333) < 0.05);
+
+            QVERIFY(backend.setLatencyProfile(QStringLiteral("studio")));
+            QCOMPARE(backend.latencyProfile(), QStringLiteral("studio"));
+            QCOMPARE(backend.audioQuantum(), 256);
+            QVERIFY(std::abs(backend.audioLatencyMs() - 5.3333) < 0.05);
+
+            // Sample rate switch to 96 kHz scales quantum 2x to hold ~5.33 ms constant.
+            QVERIFY(backend.setSampleRate(96000));
+            QCOMPARE(backend.audioQuantum(), 512);
+            QVERIFY(std::abs(backend.audioLatencyMs() - 5.3333) < 0.05);
+
+            QVERIFY(backend.setLatencyProfile(QStringLiteral("live")));
+            QCOMPARE(backend.audioQuantum(), 256);
+            QVERIFY(std::abs(backend.audioLatencyMs() - 2.6667) < 0.05);
+
+            QVERIFY(!backend.setLatencyProfile(QStringLiteral("bogus")));
+            QVERIFY(!backend.errorMessage().isEmpty());
+        }
+
+        // Reloading settings restores the persisted latency profile cleanly.
+        {
+            Backend reloaded(nullptr, false, nullptr, settingsPath);
+            QCOMPARE(reloaded.latencyProfile(), QStringLiteral("live"));
+            QCOMPARE(reloaded.audioQuantum(), 128);
+            QVERIFY(std::abs(reloaded.audioLatencyMs() - 2.6667) < 0.05);
+        }
+    }
+
+    void mcpStudioInteropStdioBridgeNoNotificationHangAndNewTools() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString sockPath = dir.filePath(QStringLiteral("studio-mcp.sock"));
+        const QString settingsPath = dir.filePath(QStringLiteral("settings.json"));
+
+        Backend backend(nullptr, false, nullptr, settingsPath);
+        McpServer server(&backend, sockPath);
+        QVERIFY(server.startListening());
+
+        // 1. Direct protocol version negotiation, set_audio_config, save_patch name fix, and deterministic render_wav.
+        const QJsonObject init2025 = server.handleJsonRpc(QJsonObject{
+            {QStringLiteral("jsonrpc"), QStringLiteral("2.0")},
+            {QStringLiteral("id"), 1},
+            {QStringLiteral("method"), QStringLiteral("initialize")},
+            {QStringLiteral("params"), QJsonObject{{QStringLiteral("protocolVersion"), QStringLiteral("2025-03-26")}}}
+        });
+        QCOMPARE(init2025.value("result").toObject().value("protocolVersion").toString(),
+                 QStringLiteral("2025-03-26"));
+
+        const QJsonObject rack = server.handleJsonRpc(QJsonObject{
+            {QStringLiteral("jsonrpc"), QStringLiteral("2.0")},
+            {QStringLiteral("id"), 2},
+            {QStringLiteral("method"), QStringLiteral("tools/call")},
+            {QStringLiteral("params"), QJsonObject{{QStringLiteral("name"), QStringLiteral("get_rack")},
+                                                   {QStringLiteral("arguments"), QJsonObject{}}}}
+        }).value("result").toObject().value("structuredContent").toObject();
+        QCOMPARE(rack.value("playbackHealth").toObject().value("pipewireNodeName").toString(),
+                 QStringLiteral("eurorack"));
+        QCOMPARE(rack.value("playbackHealth").toObject().value("latencyProfile").toString(),
+                 QStringLiteral("balanced"));
+        QCOMPARE(rack.value("routing").toObject().value("mcpSocketPath").toString(), sockPath);
+
+        const QJsonObject cfg = server.handleJsonRpc(QJsonObject{
+            {QStringLiteral("jsonrpc"), QStringLiteral("2.0")},
+            {QStringLiteral("id"), 3},
+            {QStringLiteral("method"), QStringLiteral("tools/call")},
+            {QStringLiteral("params"), QJsonObject{
+                {QStringLiteral("name"), QStringLiteral("set_audio_config")},
+                {QStringLiteral("arguments"), QJsonObject{
+                    {QStringLiteral("sampleRate"), 96000},
+                    {QStringLiteral("latencyProfile"), QStringLiteral("studio")}
+                }}
+            }}
+        }).value("result").toObject().value("structuredContent").toObject();
+        QCOMPARE(cfg.value("playbackHealth").toObject().value("sampleRate").toInt(), 96000);
+        QCOMPARE(cfg.value("playbackHealth").toObject().value("latencyProfile").toString(), QStringLiteral("studio"));
+        QCOMPARE(cfg.value("playbackHealth").toObject().value("quantumFrames").toInt(), 512);
+
+        // save_patch writes canonical v3 JSON and applies optional patchName display label.
+        const QString namedPatchPath = dir.filePath(QStringLiteral("named.json"));
+        const QJsonObject savedRes = server.handleJsonRpc(QJsonObject{
+            {QStringLiteral("jsonrpc"), QStringLiteral("2.0")},
+            {QStringLiteral("id"), 4},
+            {QStringLiteral("method"), QStringLiteral("tools/call")},
+            {QStringLiteral("params"), QJsonObject{
+                {QStringLiteral("name"), QStringLiteral("save_patch")},
+                {QStringLiteral("arguments"), QJsonObject{
+                    {QStringLiteral("filePath"), namedPatchPath},
+                    {QStringLiteral("patchName"), QStringLiteral("Omarchy Studio Lead")}
+                }}
+            }}
+        }).value("result").toObject().value("structuredContent").toObject();
+        QCOMPARE(savedRes.value("patchName").toString(), QStringLiteral("Omarchy Studio Lead"));
+        QCOMPARE(backend.patchName(), QStringLiteral("Omarchy Studio Lead"));
+        QFile savedFile(namedPatchPath);
+        QVERIFY(savedFile.open(QIODevice::ReadOnly));
+        QCOMPARE(QJsonDocument::fromJson(savedFile.readAll()).object().value("version").toInt(), 3);
+
+        // Deterministic async render_wav via Unix socket must produce identical SHA-256 across two bounces.
+        QLocalSocket client;
+        client.connectToServer(sockPath);
+        QVERIFY(client.waitForConnected(1000));
+        auto sendSocketRpc = [&](const QJsonObject &req) -> QJsonObject {
+            client.write(QJsonDocument(req).toJson(QJsonDocument::Compact) + "\n");
+            client.flush();
+            QByteArray buf;
+            QElapsedTimer timer;
+            timer.start();
+            while (!buf.contains('\n') && timer.elapsed() < 10000) {
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
+                if (client.bytesAvailable() > 0)
+                    buf.append(client.readAll());
+                else
+                    QTest::qWait(5);
+            }
+            return QJsonDocument::fromJson(buf.left(buf.indexOf('\n'))).object();
+        };
+
+        const QString wav1 = dir.filePath(QStringLiteral("bounce1.wav"));
+        const QString wav2 = dir.filePath(QStringLiteral("bounce2.wav"));
+        const QJsonObject b1 = sendSocketRpc(QJsonObject{
+            {QStringLiteral("jsonrpc"), QStringLiteral("2.0")},
+            {QStringLiteral("id"), 10},
+            {QStringLiteral("method"), QStringLiteral("tools/call")},
+            {QStringLiteral("params"), QJsonObject{
+                {QStringLiteral("name"), QStringLiteral("render_wav")},
+                {QStringLiteral("arguments"), QJsonObject{
+                    {QStringLiteral("filePath"), wav1},
+                    {QStringLiteral("durationSeconds"), 0.5},
+                    {QStringLiteral("sampleRate"), 48000}
+                }}
+            }}
+        }).value("result").toObject().value("structuredContent").toObject();
+        const QJsonObject b2 = sendSocketRpc(QJsonObject{
+            {QStringLiteral("jsonrpc"), QStringLiteral("2.0")},
+            {QStringLiteral("id"), 11},
+            {QStringLiteral("method"), QStringLiteral("tools/call")},
+            {QStringLiteral("params"), QJsonObject{
+                {QStringLiteral("name"), QStringLiteral("render_wav")},
+                {QStringLiteral("arguments"), QJsonObject{
+                    {QStringLiteral("filePath"), wav2},
+                    {QStringLiteral("durationSeconds"), 0.5},
+                    {QStringLiteral("sampleRate"), 48000}
+                }}
+            }}
+        }).value("result").toObject().value("structuredContent").toObject();
+        QVERIFY(b1.value("rendered").toBool());
+        QCOMPARE(b1.value("frames").toInt(), 24000);
+        QVERIFY(!b1.value("float32Sha256").toString().isEmpty());
+        QCOMPARE(b1.value("float32Sha256").toString(), b2.value("float32Sha256").toString());
+        SF_INFO wavInfo{};
+        SNDFILE *sf = sf_open(wav1.toUtf8().constData(), SFM_READ, &wavInfo);
+        QVERIFY(sf != nullptr);
+        QCOMPARE(wavInfo.samplerate, 48000);
+        QCOMPARE(wavInfo.channels, 2);
+        QCOMPARE(wavInfo.frames, sf_count_t(24000));
+        sf_close(sf);
+
+        // 2. Real `eurorack --mcp --socket` stdio bridge must NOT stall on notifications/initialized.
+        const QString eurorackBin = QCoreApplication::applicationDirPath() + QStringLiteral("/eurorack");
+        QVERIFY2(QFileInfo::exists(eurorackBin), qPrintable(eurorackBin));
+
+        QProcess bridge;
+        bridge.start(eurorackBin, {QStringLiteral("--mcp"), QStringLiteral("--socket"), sockPath});
+        QVERIFY(bridge.waitForStarted(3000));
+
+        const QByteArray handshake =
+            R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}})" "\n"
+            R"({"jsonrpc":"2.0","method":"notifications/initialized"})" "\n"
+            R"({"jsonrpc":"2.0","id":2,"method":"ping"})" "\n"
+            R"({"jsonrpc":"2.0","id":3,"method":"tools/list"})" "\n";
+        bridge.write(handshake);
+        bridge.closeWriteChannel();
+
+        QByteArray stdoutBuf;
+        QElapsedTimer bridgeTimer;
+        bridgeTimer.start();
+        while (bridge.state() != QProcess::NotRunning && bridgeTimer.elapsed() < 5000) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+            stdoutBuf.append(bridge.readAllStandardOutput());
+            QTest::qWait(5);
+        }
+        stdoutBuf.append(bridge.readAllStandardOutput());
+        QVERIFY2(bridge.state() == QProcess::NotRunning, "eurorack --mcp stalled on notification!");
+        QCOMPARE(bridge.exitCode(), 0);
+        QVERIFY2(bridgeTimer.elapsed() < 4000, "Handshake with notification took too long");
+
+        const QList<QByteArray> replyLines = stdoutBuf.trimmed().split('\n');
+        QCOMPARE(replyLines.size(), 3); // initialize + ping + tools/list (zero reply for notification)
+        QCOMPARE(QJsonDocument::fromJson(replyLines[0]).object().value("id").toInt(), 1);
+        QCOMPARE(QJsonDocument::fromJson(replyLines[1]).object().value("id").toInt(), 2);
+        const QJsonArray listedTools = QJsonDocument::fromJson(replyLines[2])
+                                           .object().value("result").toObject().value("tools").toArray();
+        QVERIFY(listedTools.size() >= 23);
+    }
+
+    void conformanceCliRecordVerifyAuditAndBenchPassEndToEnd() {
+        const QString confBin = QCoreApplication::applicationDirPath() + QStringLiteral("/eurorack-conformance");
+        QVERIFY2(QFileInfo::exists(confBin), qPrintable(confBin));
+
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString manifestPath = dir.filePath(QStringLiteral("baseline.json"));
+        const QString rawDir = dir.filePath(QStringLiteral("raw"));
+
+        auto runCli = [&](const QStringList &args, int *exitCodeOut) -> QByteArray {
+            QProcess p;
+            p.start(confBin, args);
+            if (!p.waitForStarted(5000))
+                return {};
+            p.waitForFinished(60000);
+            if (exitCodeOut)
+                *exitCodeOut = p.exitCode();
+            return p.readAllStandardOutput();
+        };
+
+        int rc = -1;
+        runCli({QStringLiteral("record"), QStringLiteral("--builtin"), QStringLiteral("--limit"), QStringLiteral("4"),
+                QStringLiteral("--duration"), QStringLiteral("0.5"), QStringLiteral("--out"), manifestPath,
+                QStringLiteral("--save-raw"), rawDir}, &rc);
+        QCOMPARE(rc, 0);
+        QVERIFY(QFileInfo::exists(manifestPath));
+
+        const QByteArray verifyOut = runCli({
+            QStringLiteral("verify"), manifestPath, QStringLiteral("--strict"),
+            QStringLiteral("--raw-dir"), rawDir, QStringLiteral("--json")
+        }, &rc);
+        QCOMPARE(rc, 0);
+        const QJsonObject vObj = QJsonDocument::fromJson(verifyOut).object();
+        QVERIFY(vObj.value("passed").toBool());
+        QCOMPARE(vObj.value("byteExactCount").toInt(), 4);
+        QCOMPARE(vObj.value("racks").toArray().at(0).toObject().value("differenceRms").toDouble(), 0.0);
+
+        // Tampering with one expected SHA-256 must fail strict verification.
+        QFile mf(manifestPath);
+        QVERIFY(mf.open(QIODevice::ReadOnly));
+        QJsonObject tampered = QJsonDocument::fromJson(mf.readAll()).object();
+        mf.close();
+        QJsonArray racks = tampered.value("racks").toArray();
+        QJsonObject firstRack = racks[0].toObject();
+        firstRack.insert(QStringLiteral("float32Sha256"), QString(64, QLatin1Char('0')));
+        racks[0] = firstRack;
+        tampered.insert(QStringLiteral("racks"), racks);
+        const QString tamperedPath = dir.filePath(QStringLiteral("tampered.json"));
+        QVERIFY(write(tamperedPath, QJsonDocument(tampered).toJson()));
+        runCli({QStringLiteral("verify"), tamperedPath, QStringLiteral("--strict")}, &rc);
+        QVERIFY(rc != 0);
+
+        // Audit core + orchestra + recently hardened reset() modules across rates & block sizes.
+        const QByteArray auditOut = runCli({
+            QStringLiteral("audit"),
+            QStringLiteral("--module"), QStringLiteral("vco"),
+            QStringLiteral("--module"), QStringLiteral("burst"),
+            QStringLiteral("--module"), QStringLiteral("drone-voice"),
+            QStringLiteral("--module"), QStringLiteral("loop"),
+            QStringLiteral("--module"), QStringLiteral("cv-rec"),
+            QStringLiteral("--module"), QStringLiteral("orch-strings"),
+            QStringLiteral("--rates"), QStringLiteral("48000,96000"),
+            QStringLiteral("--blocks"), QStringLiteral("128,512"),
+            QStringLiteral("--strict-voltage"), QStringLiteral("--strict-reset"),
+            QStringLiteral("--json")
+        }, &rc);
+        QCOMPARE(rc, 0);
+        const QJsonObject aObj = QJsonDocument::fromJson(auditOut).object();
+        QVERIFY(aObj.value("passed").toBool());
+        QCOMPARE(aObj.value("failureCount").toInt(), 0);
+
+        // Bench a built-in patch and confirm timing & SHA-256 JSON fields.
+        const QByteArray benchOut = runCli({
+            QStringLiteral("bench"), QStringLiteral("Acid"),
+            QStringLiteral("--warmup"), QStringLiteral("10"),
+            QStringLiteral("--blocks"), QStringLiteral("64"),
+            QStringLiteral("--json")
+        }, &rc);
+        QCOMPARE(rc, 0);
+        const QJsonObject bObj = QJsonDocument::fromJson(benchOut).object();
+        QCOMPARE(bObj.value("nonFiniteSamples").toInt(), 0);
+        QVERIFY(bObj.value("timing").toObject().value("p99Us").toDouble() > 0.0);
+        QVERIFY(!bObj.value("float32Sha256").toString().isEmpty());
     }
 };
 

@@ -30,6 +30,11 @@ add_executable(eurorack src/app/main.cpp src/resources.qrc)
 target_link_libraries(eurorack PRIVATE eurorack_core)
 set_target_properties(eurorack PROPERTIES ENABLE_EXPORTS ON)
 
+# Standalone headless render-parity, DSP contract, and RT latency conformance CLI.
+add_executable(eurorack-conformance tools/conformance_main.cpp src/resources.qrc)
+target_link_libraries(eurorack-conformance PRIVATE eurorack_core)
+set_target_properties(eurorack-conformance PROPERTIES ENABLE_EXPORTS ON)
+
 # First external shared-library plugin pack (eurorack_plugin_manifest_v1).
 add_library(eurorack_orchestra MODULE plugins/orchestra/orchestra_plugin.cpp)
 target_include_directories(eurorack_orchestra PRIVATE src/core)
@@ -45,14 +50,14 @@ enable_testing()
 add_executable(eurorack_tests tests/eurorack_tests.cpp src/resources.qrc)
 target_link_libraries(eurorack_tests PRIVATE eurorack_core Qt6::Test)
 set_target_properties(eurorack_tests PROPERTIES ENABLE_EXPORTS ON)
-add_dependencies(eurorack_tests eurorack_orchestra)
+add_dependencies(eurorack_tests eurorack_orchestra eurorack eurorack-conformance)
 add_test(NAME eurorack_tests COMMAND eurorack_tests)
 set_tests_properties(eurorack_tests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 # `cmake --install build --prefix ~/.local` puts the app in the launcher
 # before it is packaged; a package installs the same files under /usr.
 include(GNUInstallDirs)
-install(TARGETS eurorack RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS eurorack eurorack-conformance RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(TARGETS eurorack_orchestra LIBRARY DESTINATION ${CMAKE_INSTALL_DATADIR}/eurorack/plugins)
 install(FILES share/eurorack.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES share/eurorack.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)

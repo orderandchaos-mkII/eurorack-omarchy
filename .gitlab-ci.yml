@@ -27,3 +27,4 @@ build-and-test:
     - locale-gen
     - su tester -c './bin/build'
     - su tester -c 'LANG=en_US.UTF-8 dbus-run-session -- ./bin/test -V'
+    - su tester -c './build/eurorack-conformance audit --rates 48000 --blocks 128 --strict-voltage --strict-reset'

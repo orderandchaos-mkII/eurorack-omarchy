@@ -18,6 +18,16 @@ class RackEngine;
 // and falls back gracefully to Qt Multimedia QAudioSink on non-PipeWire systems.
 class AudioOutputBackend {
 public:
+    enum class LatencyProfile : int {
+        Balanced = 0, // 1024 frames @ 48 kHz (21.3 ms) — general/wireless-safe default with adaptive xrun scaling
+        Studio = 1,   // 256 frames  @ 48 kHz (5.3 ms)  — low-latency studio playing on wired audio interfaces
+        Live = 2      // 128 frames  @ 48 kHz (2.7 ms)  — ultra-low-latency direct play matching DSP block size
+    };
+
+    static QString latencyProfileId(LatencyProfile profile);
+    static bool parseLatencyProfile(const QString &id, LatencyProfile *out);
+    static int quantumForProfile(int sampleRate, LatencyProfile profile, int adaptiveTier = 0);
+
     explicit AudioOutputBackend(RackEngine *engine);
     ~AudioOutputBackend();
 
@@ -33,10 +43,19 @@ public:
     int renderLoadPercent() const { return m_renderLoadPercent.load(std::memory_order_relaxed); }
     int xrunCount() const { return m_xrunCount.load(std::memory_order_relaxed); }
 
-    // Called on the GUI thread (e.g., telemetry timer) to raise or restore the
-    // PipeWire quantum (1024 -> 2048 -> 4096 @ 48 kHz; 2x @ 96 kHz) when streaming
-    // to high-latency AirPlay/Bluetooth sinks or after xruns. Safe no-op otherwise.
-    void adaptLatencyIfNeeded();
+    LatencyProfile latencyProfile() const { return m_latencyProfile; }
+    QString latencyProfileName() const { return latencyProfileId(m_latencyProfile); }
+    void setLatencyProfile(LatencyProfile profile);
+    int requestedQuantum() const;
+    int activeQuantum() const;
+    double nominalLatencyMs() const;
+    bool hasExplicitLatencyEnv() const { return m_explicitLatencyEnv; }
+    QString pipeWireNodeName() const { return QStringLiteral("eurorack"); }
+
+    // Called on the GUI thread (e.g., telemetry timer) to apply deferred
+    // PipeWire quantum adaptations (Balanced mode wireless/xrun scaling).
+    // Returns true if the requested quantum changed.
+    bool adaptLatencyIfNeeded();
 
     // Called from the PipeWire RT callback thread (zero locks, zero allocations).
     void onPipeWireProcess();
@@ -45,23 +64,27 @@ public:
 private:
     bool startPipeWire(int sampleRate, QString *error);
     void stopPipeWire();
+    void applyPipeWireLatencyProperty(int quantumFrames);
     bool startQtFallback(int sampleRate, QString *error);
     void stopQtFallback();
 
     RackEngine *m_engine = nullptr;
     int m_sampleRate = 48000;
+    LatencyProfile m_latencyProfile = LatencyProfile::Balanced;
     QString m_backendName;
     std::atomic<bool> m_running{false};
     std::atomic<int> m_renderLoadPercent{0};
     std::atomic<int> m_xrunCount{0};
+    std::atomic<int> m_observedQuantum{0};
 
     // PipeWire opaque handles (owned while running).
     struct PwState;
     std::unique_ptr<PwState> m_pw;
     double m_smoothedLoadPct = 0.0;
     std::atomic<bool> m_hasLastPwTime{false};
-    std::atomic<int> m_desiredQuantumTier{0}; // 0=1024, 1=2048, 2=4096 (@ 48 kHz; 2x @ 96 kHz)
-    std::atomic<int> m_stickyWirelessTier{0}; // remembered across stop/start for AirPlay/BT sinks
+    std::atomic<int> m_desiredQuantumTier{0}; // Balanced adaptive tier: 0=1024, 1=2048, 2=4096 (@ 48 kHz; 2x @ 96 kHz)
+    std::atomic<int> m_stickyWirelessTier{0}; // remembered across stop/start for AirPlay/BT sinks in Balanced mode
+    std::atomic<int> m_profileAtomic{0};      // mirror of m_latencyProfile readable lock-free on RT thread
     bool m_explicitLatencyEnv = false;
     int m_appliedQuantumTier = 0;
     uint64_t m_lastPwTicks = 0;

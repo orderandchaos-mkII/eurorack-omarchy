@@ -4,6 +4,7 @@
 #include "patchscript.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
@@ -15,8 +16,11 @@
 #include <QThread>
 #include <QUuid>
 
+#include <sndfile.h>
+
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -26,6 +30,122 @@ namespace {
 constexpr const char *kMcpProtocolVersion = "2024-11-05";
 constexpr int kMaxRetainedDrafts = 4;
 constexpr int kMaxPerformanceControls = 16;
+
+QString negotiateProtocolVersion(const QString &requested) {
+    if (requested == QStringLiteral("2024-11-05")
+        || requested == QStringLiteral("2025-03-26")
+        || requested == QStringLiteral("2025-06-18")) {
+        return requested;
+    }
+    return QLatin1String(kMcpProtocolVersion);
+}
+
+bool isJsonRpcNotification(const QByteArray &payload) {
+    const QJsonDocument doc = QJsonDocument::fromJson(payload);
+    if (!doc.isObject())
+        return false;
+    const QJsonObject obj = doc.object();
+    const QString method = obj.value(QStringLiteral("method")).toString();
+    return !obj.contains(QStringLiteral("id")) || method.startsWith(QStringLiteral("notifications/"));
+}
+
+QJsonObject renderTopologyToWav(eurorack::PluginRegistry *registry,
+                                const eurorack::RackTopology &topology,
+                                int sampleRate,
+                                int blockSize,
+                                double durationSeconds,
+                                const QString &targetPath,
+                                bool *okOut) {
+    if (okOut)
+        *okOut = false;
+    const int frames = static_cast<int>(std::round(durationSeconds * sampleRate));
+    if (frames <= 0) {
+        return QJsonObject{
+            {QStringLiteral("error"), QStringLiteral("invalid-input")},
+            {QStringLiteral("message"), QStringLiteral("Duration produces zero audio frames.")}
+        };
+    }
+
+    const QFileInfo fi(targetPath);
+    const QString parentDir = fi.absolutePath();
+    if (!parentDir.isEmpty() && !QDir().mkpath(parentDir)) {
+        return QJsonObject{
+            {QStringLiteral("error"), QStringLiteral("mkdir-failed")},
+            {QStringLiteral("message"), QStringLiteral("Could not create directory: %1").arg(parentDir)}
+        };
+    }
+
+    std::vector<float> interleaved(static_cast<size_t>(frames) * 2, 0.0f);
+    eurorack::RackEngine offline(registry, nullptr, sampleRate, blockSize);
+    QString err;
+    if (!offline.applyTopology(topology, &err, true)) {
+        return QJsonObject{
+            {QStringLiteral("error"), QStringLiteral("render-failed")},
+            {QStringLiteral("message"), err.isEmpty() ? QStringLiteral("Failed to build offline rack graph.") : err}
+        };
+    }
+    offline.renderInterleaved(interleaved.data(), frames);
+
+    const QString absPath = fi.absoluteFilePath();
+    const QString tmpPath = absPath + QStringLiteral(".tmp.") + QUuid::createUuid().toString(QUuid::WithoutBraces);
+    SF_INFO sfInfo{};
+    sfInfo.samplerate = sampleRate;
+    sfInfo.channels = 2;
+    sfInfo.format = SF_FORMAT_WAV | SF_FORMAT_PCM_24;
+    SNDFILE *sf = sf_open(tmpPath.toUtf8().constData(), SFM_WRITE, &sfInfo);
+    if (!sf) {
+        return QJsonObject{
+            {QStringLiteral("error"), QStringLiteral("wav-open-failed")},
+            {QStringLiteral("message"), QStringLiteral("Could not open WAV file for writing: %1").arg(QString::fromUtf8(sf_strerror(nullptr)))}
+        };
+    }
+    sf_command(sf, SFC_SET_CLIPPING, nullptr, SF_TRUE);
+    const sf_count_t written = sf_writef_float(sf, interleaved.data(), static_cast<sf_count_t>(frames));
+    const int closeRc = sf_close(sf);
+    if (written != static_cast<sf_count_t>(frames) || closeRc != 0) {
+        QFile::remove(tmpPath);
+        return QJsonObject{
+            {QStringLiteral("error"), QStringLiteral("wav-write-failed")},
+            {QStringLiteral("message"), QStringLiteral("Failed writing complete stereo WAV data.")}
+        };
+    }
+    if (std::rename(tmpPath.toUtf8().constData(), absPath.toUtf8().constData()) != 0) {
+        QFile::remove(tmpPath);
+        return QJsonObject{
+            {QStringLiteral("error"), QStringLiteral("wav-commit-failed")},
+            {QStringLiteral("message"), QStringLiteral("Could not move rendered WAV into place: %1").arg(absPath)}
+        };
+    }
+
+    QCryptographicHash hasher(QCryptographicHash::Sha256);
+    hasher.addData(QByteArrayView(
+        reinterpret_cast<const char *>(interleaved.data()),
+        static_cast<qsizetype>(interleaved.size() * sizeof(float))));
+    const QString sha256 = QString::fromLatin1(hasher.result().toHex());
+
+    std::vector<float> left(static_cast<size_t>(frames));
+    std::vector<float> right(static_cast<size_t>(frames));
+    for (int i = 0; i < frames; ++i) {
+        left[static_cast<size_t>(i)] = interleaved[static_cast<size_t>(i * 2)];
+        right[static_cast<size_t>(i)] = interleaved[static_cast<size_t>(i * 2 + 1)];
+    }
+    const eurorack::AudioAnalysisReport rep =
+        eurorack::analyzeStereoAudio(left.data(), right.data(), frames, sampleRate);
+
+    if (okOut)
+        *okOut = true;
+    return QJsonObject{
+        {QStringLiteral("rendered"), true},
+        {QStringLiteral("filePath"), absPath},
+        {QStringLiteral("sampleRate"), sampleRate},
+        {QStringLiteral("channels"), 2},
+        {QStringLiteral("bitDepth"), 24},
+        {QStringLiteral("frames"), frames},
+        {QStringLiteral("durationSeconds"), static_cast<double>(frames) / static_cast<double>(sampleRate)},
+        {QStringLiteral("float32Sha256"), sha256},
+        {QStringLiteral("report"), QJsonObject::fromVariantMap(rep.toVariantMap())}
+    };
+}
 
 QJsonObject schemaObj(const QJsonObject &props, const QStringList &required = {}) {
     QJsonObject obj;
@@ -102,6 +222,11 @@ QJsonObject McpServer::playbackHealthJson() const {
     return QJsonObject{
         {QStringLiteral("sampleRate"), m_backend->sampleRate()},
         {QStringLiteral("audioBackend"), m_backend->audioBackendName()},
+        {QStringLiteral("latencyProfile"), m_backend->latencyProfile()},
+        {QStringLiteral("quantumFrames"), m_backend->audioQuantum()},
+        {QStringLiteral("nominalLatencyMs"), std::round(m_backend->audioLatencyMs() * 100.0) / 100.0},
+        {QStringLiteral("explicitLatencyEnv"), m_backend->hasExplicitLatencyEnv()},
+        {QStringLiteral("pipewireNodeName"), m_backend->pipeWireNodeName()},
         {QStringLiteral("renderLoadPercent"), m_backend->renderLoadPercent()},
         {QStringLiteral("xrunCount"), m_backend->xrunCount()}
     };
@@ -315,6 +440,72 @@ void McpServer::dispatchJsonRpcAsync(const QJsonObject &request,
             thread->start();
             return;
         }
+
+        if (toolName == QStringLiteral("render_wav")) {
+            const int expectedRev = args.value(QStringLiteral("expectedRevision")).toInt(-1);
+            if (expectedRev >= 0 && expectedRev != m_backend->rackRevision()) {
+                const QJsonObject payload = errorPayload(
+                    QStringLiteral("rack-changed"), QStringLiteral("Rack revision mismatch."));
+                m_backend->recordAgentActivity(
+                    QStringLiteral("render_wav"), QStringLiteral("error"), payload.toVariantMap(), 0);
+                onDone(wrapToolResponse(idVal, payload, true));
+                return;
+            }
+            QString path = args.value(QStringLiteral("filePath")).toString().trimmed();
+            if (path.isEmpty()) {
+                const QJsonObject payload = errorPayload(
+                    QStringLiteral("invalid-input"), QStringLiteral("filePath is required."));
+                m_backend->recordAgentActivity(
+                    QStringLiteral("render_wav"), QStringLiteral("error"), payload.toVariantMap(), 0);
+                onDone(wrapToolResponse(idVal, payload, true));
+                return;
+            }
+            if (path.startsWith(QStringLiteral("~/")))
+                path = QDir::homePath() + path.mid(1);
+            const double dur = std::clamp(args.value(QStringLiteral("durationSeconds")).toDouble(4.0), 0.25, 60.0);
+            const int reqSr = args.value(QStringLiteral("sampleRate")).toInt(m_backend->sampleRate());
+            if (reqSr != 44100 && reqSr != 48000 && reqSr != 96000) {
+                const QJsonObject payload = errorPayload(
+                    QStringLiteral("invalid-input"), QStringLiteral("sampleRate must be 44100, 48000, or 96000."));
+                m_backend->recordAgentActivity(
+                    QStringLiteral("render_wav"), QStringLiteral("error"), payload.toVariantMap(), 0);
+                onDone(wrapToolResponse(idVal, payload, true));
+                return;
+            }
+
+            const eurorack::RackTopology snapshot = m_backend->topology();
+            eurorack::PluginRegistry *reg = &m_backend->pluginRegistry();
+            const int bs = m_backend->engine().blockSize();
+            const qint64 startedMs = QDateTime::currentMSecsSinceEpoch();
+            QPointer<McpServer> self(this);
+
+            QThread *thread = QThread::create([self, reg, snapshot, reqSr, bs, dur, path, startedMs, idVal, onDone]() {
+                bool ok = false;
+                QJsonObject out = renderTopologyToWav(reg, snapshot, reqSr, bs, dur, path, &ok);
+                QMetaObject::invokeMethod(
+                    self.data(),
+                    [self, out = std::move(out), ok, startedMs, idVal, onDone]() mutable {
+                        if (!self || !self->m_backend)
+                            return;
+                        if (ok) {
+                            out.insert(QStringLiteral("revision"), self->m_backend->rackRevision());
+                            out.insert(QStringLiteral("playbackHealth"), self->playbackHealthJson());
+                        }
+                        const int elapsedMs = static_cast<int>(
+                            std::max<qint64>(0, QDateTime::currentMSecsSinceEpoch() - startedMs));
+                        self->m_backend->recordAgentActivity(
+                            QStringLiteral("render_wav"),
+                            ok ? QStringLiteral("ok") : QStringLiteral("error"),
+                            out.toVariantMap(),
+                            elapsedMs);
+                        onDone(wrapToolResponse(idVal, out, !ok));
+                    },
+                    Qt::QueuedConnection);
+            });
+            trackWorkerThread(thread);
+            thread->start();
+            return;
+        }
     }
 
     onDone(handleJsonRpc(request));
@@ -510,6 +701,33 @@ QJsonArray McpServer::toolSchemas() const {
         QStringLiteral("Run a thorough multi-window playthrough (1-30s across 1-6 consecutive windows) inspecting EVERY connected module output port (minV, maxV, rmsV, peakToPeakV, dcV, nonFiniteCount, activeWindows) plus per-window stereo mastering metrics and dead/stuck port lists."),
         schemaObj(inspProps)));
 
+    QJsonObject audioCfgProps;
+    audioCfgProps.insert(QStringLiteral("sampleRate"), QJsonObject{
+        {QStringLiteral("type"), QStringLiteral("integer")},
+        {QStringLiteral("enum"), QJsonArray{48000, 96000}}
+    });
+    audioCfgProps.insert(QStringLiteral("latencyProfile"), QJsonObject{
+        {QStringLiteral("type"), QStringLiteral("string")},
+        {QStringLiteral("enum"), QJsonArray{QStringLiteral("balanced"), QStringLiteral("studio"), QStringLiteral("live")}}
+    });
+    tools.append(makeTool(
+        QStringLiteral("set_audio_config"),
+        QStringLiteral("Configure live audio engine sampleRate (48000 or 96000) and PipeWire quantum latencyProfile ('balanced' 21.3ms, 'studio' 5.3ms, or 'live' 2.7ms)."),
+        schemaObj(audioCfgProps)));
+
+    QJsonObject wavProps;
+    wavProps.insert(QStringLiteral("filePath"), QJsonObject{{QStringLiteral("type"), QStringLiteral("string")}});
+    wavProps.insert(QStringLiteral("durationSeconds"), QJsonObject{{QStringLiteral("type"), QStringLiteral("number")}});
+    wavProps.insert(QStringLiteral("sampleRate"), QJsonObject{
+        {QStringLiteral("type"), QStringLiteral("integer")},
+        {QStringLiteral("enum"), QJsonArray{44100, 48000, 96000}}
+    });
+    wavProps.insert(QStringLiteral("expectedRevision"), QJsonObject{{QStringLiteral("type"), QStringLiteral("integer")}});
+    tools.append(makeTool(
+        QStringLiteral("render_wav"),
+        QStringLiteral("Deterministically render 0.25-60 seconds of the current rack offline to a 24-bit stereo WAV file, returning its Float32 SHA-256 checksum and mastering metrics (peak, RMS, LUFS, DC)."),
+        schemaObj(wavProps, {QStringLiteral("filePath")})));
+
     return tools;
 }
 
@@ -527,8 +745,10 @@ QJsonObject McpServer::handleJsonRpc(const QJsonObject &request) {
     resp.insert(QStringLiteral("id"), idVal);
 
     if (method == QStringLiteral("initialize")) {
+        const QString clientProto =
+            request.value(QStringLiteral("params")).toObject().value(QStringLiteral("protocolVersion")).toString();
         QJsonObject result;
-        result.insert(QStringLiteral("protocolVersion"), QLatin1String(kMcpProtocolVersion));
+        result.insert(QStringLiteral("protocolVersion"), negotiateProtocolVersion(clientProto));
         result.insert(QStringLiteral("serverInfo"), QJsonObject{
             {QStringLiteral("name"), QStringLiteral("eurorack")},
             {QStringLiteral("version"), QStringLiteral("0.1.0")}
@@ -536,6 +756,8 @@ QJsonObject McpServer::handleJsonRpc(const QJsonObject &request) {
         result.insert(QStringLiteral("capabilities"), QJsonObject{
             {QStringLiteral("tools"), QJsonObject{}}
         });
+        result.insert(QStringLiteral("instructions"),
+                      QStringLiteral("Call get_rack first to inspect the live Eurorack revision, PipeWire node ('eurorack'), latency profile, and patch state. Pass expectedRevision on mutating calls; use set_audio_config for low-latency studio/live quanta and render_wav for deterministic stereo stem exports."));
         resp.insert(QStringLiteral("result"), result);
         return resp;
     }
@@ -630,6 +852,10 @@ QJsonObject McpServer::callTool(const QString &name, const QJsonObject &args, bo
         return toolLoadPatch(args, isError);
     if (name == QStringLiteral("inspect_modules"))
         return toolInspectModules(args, isError);
+    if (name == QStringLiteral("set_audio_config"))
+        return toolSetAudioConfig(args, isError);
+    if (name == QStringLiteral("render_wav"))
+        return toolRenderWav(args, isError);
 
     *isError = true;
     return errorPayload(QStringLiteral("unknown-tool"), QStringLiteral("Unknown tool: %1").arg(name));
@@ -641,11 +867,13 @@ QJsonObject McpServer::toolGetRack() {
     out.insert(QStringLiteral("patchName"), m_backend->patchName());
     out.insert(QStringLiteral("hasUnsavedChanges"), m_backend->dirty());
     out.insert(QStringLiteral("audioRunning"), m_backend->playing());
-    out.insert(QStringLiteral("playbackHealth"), QJsonObject{
-        {QStringLiteral("sampleRate"), m_backend->sampleRate()},
-        {QStringLiteral("audioBackend"), m_backend->audioBackendName()},
-        {QStringLiteral("renderLoadPercent"), m_backend->renderLoadPercent()},
-        {QStringLiteral("xrunCount"), m_backend->xrunCount()}
+    out.insert(QStringLiteral("playbackHealth"), playbackHealthJson());
+    out.insert(QStringLiteral("routing"), QJsonObject{
+        {QStringLiteral("mcpSocketPath"), m_socketPath},
+        {QStringLiteral("pipewireNodeName"), m_backend->pipeWireNodeName()},
+        {QStringLiteral("midiAvailable"), m_backend->midiAvailable()},
+        {QStringLiteral("midiConnectedPort"), m_backend->midiConnectedPort()},
+        {QStringLiteral("midiPorts"), QJsonArray::fromVariantList(m_backend->midiPorts())}
     });
     out.insert(QStringLiteral("patch"), QJsonDocument::fromJson(m_backend->serializePatchJson()).object());
     out.insert(QStringLiteral("patchScript"), m_backend->patchCode());
@@ -982,12 +1210,7 @@ QJsonObject McpServer::toolMeasureAudio(const QJsonObject &args, bool *isError) 
     QJsonObject out;
     out.insert(QStringLiteral("revision"), m_backend->rackRevision());
     out.insert(QStringLiteral("report"), QJsonObject::fromVariantMap(rep));
-    out.insert(QStringLiteral("playbackHealth"), QJsonObject{
-        {QStringLiteral("sampleRate"), m_backend->sampleRate()},
-        {QStringLiteral("audioBackend"), m_backend->audioBackendName()},
-        {QStringLiteral("renderLoadPercent"), m_backend->renderLoadPercent()},
-        {QStringLiteral("xrunCount"), m_backend->xrunCount()}
-    });
+    out.insert(QStringLiteral("playbackHealth"), playbackHealthJson());
     return out;
 }
 
@@ -1142,8 +1365,12 @@ QJsonObject McpServer::toolSetPlayback(const QJsonObject &args, bool *isError) {
         {QStringLiteral("playing"), m_backend->playing()},
         {QStringLiteral("sampleRate"), m_backend->sampleRate()},
         {QStringLiteral("audioBackend"), m_backend->audioBackendName()},
+        {QStringLiteral("latencyProfile"), m_backend->latencyProfile()},
+        {QStringLiteral("quantumFrames"), m_backend->audioQuantum()},
+        {QStringLiteral("nominalLatencyMs"), std::round(m_backend->audioLatencyMs() * 100.0) / 100.0},
         {QStringLiteral("renderLoadPercent"), m_backend->renderLoadPercent()},
         {QStringLiteral("xrunCount"), m_backend->xrunCount()},
+        {QStringLiteral("playbackHealth"), playbackHealthJson()},
         {QStringLiteral("revision"), m_backend->rackRevision()}
     };
 }
@@ -1448,13 +1675,85 @@ QJsonObject McpServer::toolInspectModules(const QJsonObject &args, bool *isError
     }
     m_backend->applySocketInspectionReport(res);
     res.insert(QStringLiteral("revision"), m_backend->rackRevision());
-    res.insert(QStringLiteral("playbackHealth"), QJsonObject{
-        {QStringLiteral("sampleRate"), m_backend->sampleRate()},
-        {QStringLiteral("audioBackend"), m_backend->audioBackendName()},
-        {QStringLiteral("renderLoadPercent"), m_backend->renderLoadPercent()},
-        {QStringLiteral("xrunCount"), m_backend->xrunCount()}
-    });
+    res.insert(QStringLiteral("playbackHealth"), playbackHealthJson());
     return res;
+}
+
+QJsonObject McpServer::toolSetAudioConfig(const QJsonObject &args, bool *isError) {
+    const bool hasRate = args.contains(QStringLiteral("sampleRate"));
+    const bool hasLatency = args.contains(QStringLiteral("latencyProfile"));
+    if (!hasRate && !hasLatency) {
+        *isError = true;
+        return errorPayload(QStringLiteral("invalid-input"),
+                            QStringLiteral("Provide sampleRate (48000 or 96000) and/or latencyProfile (balanced, studio, live)."));
+    }
+    if (hasRate) {
+        const int sr = args.value(QStringLiteral("sampleRate")).toInt(0);
+        if (sr != 48000 && sr != 96000) {
+            *isError = true;
+            return errorPayload(QStringLiteral("invalid-input"),
+                                QStringLiteral("sampleRate must be 48000 or 96000."));
+        }
+        if (!m_backend->setSampleRate(sr)) {
+            *isError = true;
+            return errorPayload(QStringLiteral("audio-config-failed"),
+                                m_backend->errorMessage().isEmpty()
+                                    ? QStringLiteral("Failed changing sample rate.")
+                                    : m_backend->errorMessage());
+        }
+    }
+    if (hasLatency) {
+        const QString prof = args.value(QStringLiteral("latencyProfile")).toString();
+        if (!m_backend->setLatencyProfile(prof)) {
+            *isError = true;
+            return errorPayload(QStringLiteral("invalid-input"),
+                                m_backend->errorMessage().isEmpty()
+                                    ? QStringLiteral("Unknown latencyProfile: %1").arg(prof)
+                                    : m_backend->errorMessage());
+        }
+    }
+    return QJsonObject{
+        {QStringLiteral("playing"), m_backend->playing()},
+        {QStringLiteral("playbackHealth"), playbackHealthJson()},
+        {QStringLiteral("revision"), m_backend->rackRevision()}
+    };
+}
+
+QJsonObject McpServer::toolRenderWav(const QJsonObject &args, bool *isError) {
+    const int expectedRev = args.value(QStringLiteral("expectedRevision")).toInt(-1);
+    if (expectedRev >= 0 && expectedRev != m_backend->rackRevision()) {
+        *isError = true;
+        return errorPayload(QStringLiteral("rack-changed"), QStringLiteral("Rack revision mismatch."));
+    }
+    QString path = args.value(QStringLiteral("filePath")).toString().trimmed();
+    if (path.isEmpty()) {
+        *isError = true;
+        return errorPayload(QStringLiteral("invalid-input"), QStringLiteral("filePath is required."));
+    }
+    if (path.startsWith(QStringLiteral("~/")))
+        path = QDir::homePath() + path.mid(1);
+    const double dur = std::clamp(args.value(QStringLiteral("durationSeconds")).toDouble(4.0), 0.25, 60.0);
+    const int reqSr = args.value(QStringLiteral("sampleRate")).toInt(m_backend->sampleRate());
+    if (reqSr != 44100 && reqSr != 48000 && reqSr != 96000) {
+        *isError = true;
+        return errorPayload(QStringLiteral("invalid-input"), QStringLiteral("sampleRate must be 44100, 48000, or 96000."));
+    }
+    bool ok = false;
+    QJsonObject out = renderTopologyToWav(
+        &m_backend->pluginRegistry(),
+        m_backend->topology(),
+        reqSr,
+        m_backend->engine().blockSize(),
+        dur,
+        path,
+        &ok);
+    if (!ok) {
+        *isError = true;
+        return out;
+    }
+    out.insert(QStringLiteral("revision"), m_backend->rackRevision());
+    out.insert(QStringLiteral("playbackHealth"), playbackHealthJson());
+    return out;
 }
 
 int McpServer::runStdioBridge(const QString &socketPath) {
@@ -1466,29 +1765,36 @@ int McpServer::runStdioBridge(const QString &socketPath) {
     std::unique_ptr<Backend> headlessBackend;
     std::unique_ptr<McpServer> headlessServer;
     if (!connectedToLiveGui) {
-        headlessBackend = std::make_unique<Backend>(nullptr, false);
+        headlessBackend = std::make_unique<Backend>(nullptr, true);
         headlessServer = std::make_unique<McpServer>(headlessBackend.get(), QString());
     }
 
+    QByteArray rxBuf;
     std::string line;
     while (std::getline(std::cin, line)) {
         const QByteArray payload = QByteArray::fromStdString(line).trimmed();
         if (payload.isEmpty())
             continue;
         if (connectedToLiveGui) {
+            const bool isNotification = isJsonRpcNotification(payload);
             sock.write(payload + "\n");
             sock.flush();
             if (sock.bytesToWrite() > 0 && !sock.waitForBytesWritten(2000))
                 break;
-            QByteArray resp;
-            while (!resp.contains('\n')) {
+            // JSON-RPC notifications (e.g. notifications/initialized) produce no server reply.
+            // Never stall waiting for a response line that will not arrive.
+            if (isNotification)
+                continue;
+            while (!rxBuf.contains('\n')) {
                 if (sock.state() != QLocalSocket::ConnectedState || !sock.waitForReadyRead(60000))
                     break;
-                resp.append(sock.readAll());
+                rxBuf.append(sock.readAll());
             }
-            const qsizetype nl = resp.indexOf('\n');
+            const qsizetype nl = rxBuf.indexOf('\n');
             if (nl >= 0) {
-                std::cout << resp.left(nl).constData() << std::endl;
+                const QByteArray reply = rxBuf.left(nl);
+                rxBuf.remove(0, nl + 1);
+                std::cout << reply.constData() << std::endl;
             } else if (sock.state() != QLocalSocket::ConnectedState) {
                 break;
             }

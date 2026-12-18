@@ -1608,6 +1608,50 @@ ApplicationWindow {
                         }
                     }
 
+                    // PipeWire quantum / latency profile (click to cycle Balanced -> Studio -> Live)
+                    Rectangle {
+                        objectName: "audioLatencyBadge"
+                        implicitWidth: audioLatencyLabel.implicitWidth + 12
+                        implicitHeight: 18
+                        color: audioLatencyMouse.containsMouse
+                               ? theme.accent
+                               : (backend.latencyProfile !== "balanced" ? Qt.rgba(theme.accent.r, theme.accent.g, theme.accent.b, 0.16) : "transparent")
+                        border.width: 1
+                        border.color: backend.latencyProfile !== "balanced" ? theme.accent : theme.foreground
+
+                        Label {
+                            id: audioLatencyLabel
+                            anchors.centerIn: parent
+                            font.family: "monospace"
+                            font.pixelSize: 9
+                            font.weight: Font.Bold
+                            color: audioLatencyMouse.containsMouse ? theme.accentForeground : theme.foreground
+                            text: {
+                                const ms = backend.audioLatencyMs.toFixed(1) + " ms"
+                                if (backend.latencyProfile === "studio")
+                                    return qsTr("Studio · %1").arg(ms)
+                                if (backend.latencyProfile === "live")
+                                    return qsTr("Live · %1").arg(ms)
+                                return ms
+                            }
+                        }
+
+                        MouseArea {
+                            id: audioLatencyMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (backend.latencyProfile === "balanced")
+                                    backend.setLatencyProfile("studio")
+                                else if (backend.latencyProfile === "studio")
+                                    backend.setLatencyProfile("live")
+                                else
+                                    backend.setLatencyProfile("balanced")
+                            }
+                        }
+                    }
+
                     // Studio audio quality & RT DSP load readout (click to toggle 48 kHz / 96 kHz)
                     Rectangle {
                         objectName: "audioRateBadge"

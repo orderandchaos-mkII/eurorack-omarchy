@@ -115,6 +115,7 @@ public:
         m_started = false;
         m_lastTrig = false;
         m_lastReset = false;
+        m_rng.reseed(2025);
     }
 
 private:
@@ -250,6 +251,7 @@ public:
         m_unscaledCv = 0.0;
         m_currentPulse = 0.0f;
         m_lastClock = false;
+        m_rng.reseed(1984);
     }
 
 private:

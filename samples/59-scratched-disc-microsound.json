@@ -1,0 +1,1860 @@
+{
+  "version": 3,
+  "plugins": {
+    "core": 1
+  },
+  "modules": [
+    {
+      "id": "clk_1",
+      "index": 0,
+      "row": 1,
+      "type": "clk"
+    },
+    {
+      "id": "div_1",
+      "index": 1,
+      "row": 1,
+      "type": "div"
+    },
+    {
+      "id": "div_2",
+      "index": 2,
+      "row": 1,
+      "type": "div"
+    },
+    {
+      "id": "gate-seq_1",
+      "index": 3,
+      "row": 1,
+      "type": "gate-seq"
+    },
+    {
+      "id": "euclid_harp",
+      "index": 4,
+      "row": 1,
+      "type": "euclid"
+    },
+    {
+      "id": "euclid_bas",
+      "index": 5,
+      "row": 1,
+      "type": "euclid"
+    },
+    {
+      "id": "seq_root",
+      "index": 6,
+      "row": 1,
+      "type": "seq"
+    },
+    {
+      "id": "quant_root",
+      "index": 7,
+      "row": 1,
+      "type": "quant"
+    },
+    {
+      "id": "seq_col",
+      "index": 8,
+      "row": 1,
+      "type": "seq"
+    },
+    {
+      "id": "quant_col",
+      "index": 9,
+      "row": 1,
+      "type": "quant"
+    },
+    {
+      "id": "seq_harp",
+      "index": 10,
+      "row": 1,
+      "type": "seq"
+    },
+    {
+      "id": "quant_harp",
+      "index": 11,
+      "row": 1,
+      "type": "quant"
+    },
+    {
+      "id": "gate-delay_1",
+      "index": 12,
+      "row": 1,
+      "type": "gate-delay"
+    },
+    {
+      "id": "adsr_pad",
+      "index": 13,
+      "row": 1,
+      "type": "adsr"
+    },
+    {
+      "id": "adsr_bas",
+      "index": 14,
+      "row": 1,
+      "type": "adsr"
+    },
+    {
+      "id": "adsr_tick",
+      "index": 15,
+      "row": 1,
+      "type": "adsr"
+    },
+    {
+      "id": "seq_arc_p",
+      "index": 16,
+      "row": 1,
+      "type": "seq"
+    },
+    {
+      "id": "seq_arc_g",
+      "index": 17,
+      "row": 1,
+      "type": "seq"
+    },
+    {
+      "id": "slew_arc",
+      "index": 18,
+      "row": 1,
+      "type": "slew"
+    },
+    {
+      "id": "ochd_1",
+      "index": 19,
+      "row": 1,
+      "type": "ochd"
+    },
+    {
+      "id": "spacer_1",
+      "index": 20,
+      "row": 1,
+      "type": "spacer"
+    },
+    {
+      "id": "ensemble-vco_1",
+      "index": 0,
+      "row": 2,
+      "type": "ensemble-vco"
+    },
+    {
+      "id": "wavetable_1",
+      "index": 1,
+      "row": 2,
+      "type": "wavetable"
+    },
+    {
+      "id": "mix_pad",
+      "index": 2,
+      "row": 2,
+      "type": "mix"
+    },
+    {
+      "id": "analog-vcf_1",
+      "index": 3,
+      "row": 2,
+      "type": "analog-vcf"
+    },
+    {
+      "id": "vca_pad",
+      "index": 4,
+      "row": 2,
+      "type": "vca"
+    },
+    {
+      "id": "chorus_1",
+      "index": 5,
+      "row": 2,
+      "type": "chorus"
+    },
+    {
+      "id": "pluck_1",
+      "index": 6,
+      "row": 2,
+      "type": "pluck"
+    },
+    {
+      "id": "dly_harp",
+      "index": 7,
+      "row": 2,
+      "type": "dly"
+    },
+    {
+      "id": "vco_bas",
+      "index": 8,
+      "row": 2,
+      "type": "vco"
+    },
+    {
+      "id": "vcf_bas",
+      "index": 9,
+      "row": 2,
+      "type": "vcf"
+    },
+    {
+      "id": "vca_bas",
+      "index": 10,
+      "row": 2,
+      "type": "vca"
+    },
+    {
+      "id": "snare-pro_1",
+      "index": 11,
+      "row": 2,
+      "type": "snare-pro"
+    },
+    {
+      "id": "hat_1",
+      "index": 12,
+      "row": 2,
+      "type": "hat"
+    },
+    {
+      "id": "nse_1",
+      "index": 13,
+      "row": 2,
+      "type": "nse"
+    },
+    {
+      "id": "vcf_tick",
+      "index": 14,
+      "row": 2,
+      "type": "vcf"
+    },
+    {
+      "id": "vca_tick",
+      "index": 15,
+      "row": 2,
+      "type": "vca"
+    },
+    {
+      "id": "atten_mod",
+      "index": 16,
+      "row": 2,
+      "type": "atten"
+    },
+    {
+      "id": "spacer_2",
+      "index": 17,
+      "row": 2,
+      "type": "spacer"
+    },
+    {
+      "id": "granulita_1",
+      "index": 0,
+      "row": 3,
+      "type": "granulita"
+    },
+    {
+      "id": "tape_1",
+      "index": 1,
+      "row": 3,
+      "type": "tape"
+    },
+    {
+      "id": "mix_wetL",
+      "index": 2,
+      "row": 3,
+      "type": "mix"
+    },
+    {
+      "id": "mix_wetR",
+      "index": 3,
+      "row": 3,
+      "type": "mix"
+    },
+    {
+      "id": "verb_1",
+      "index": 4,
+      "row": 3,
+      "type": "verb"
+    },
+    {
+      "id": "mix_clkL",
+      "index": 5,
+      "row": 3,
+      "type": "mix"
+    },
+    {
+      "id": "mix_clkR",
+      "index": 6,
+      "row": 3,
+      "type": "mix"
+    },
+    {
+      "id": "vca_clk",
+      "index": 7,
+      "row": 3,
+      "type": "vca"
+    },
+    {
+      "id": "mix_mL",
+      "index": 8,
+      "row": 3,
+      "type": "mix"
+    },
+    {
+      "id": "mix_mR",
+      "index": 9,
+      "row": 3,
+      "type": "mix"
+    },
+    {
+      "id": "warm_1",
+      "index": 10,
+      "row": 3,
+      "type": "warm"
+    },
+    {
+      "id": "db_1",
+      "index": 11,
+      "row": 3,
+      "type": "db"
+    },
+    {
+      "id": "out_1",
+      "index": 12,
+      "row": 3,
+      "type": "out"
+    },
+    {
+      "id": "spacer_3",
+      "index": 13,
+      "row": 3,
+      "type": "spacer"
+    }
+  ],
+  "cables": [
+    {
+      "fromModule": "clk_1",
+      "fromPort": "clock",
+      "toModule": "div_1",
+      "toPort": "clock"
+    },
+    {
+      "fromModule": "clk_1",
+      "fromPort": "clock",
+      "toModule": "gate-seq_1",
+      "toPort": "clock"
+    },
+    {
+      "fromModule": "clk_1",
+      "fromPort": "clock",
+      "toModule": "euclid_harp",
+      "toPort": "clock"
+    },
+    {
+      "fromModule": "clk_1",
+      "fromPort": "clock",
+      "toModule": "euclid_bas",
+      "toPort": "clock"
+    },
+    {
+      "fromModule": "div_1",
+      "fromPort": "out1",
+      "toModule": "div_2",
+      "toPort": "clock"
+    },
+    {
+      "fromModule": "div_1",
+      "fromPort": "out2",
+      "toModule": "granulita_1",
+      "toPort": "hit"
+    },
+    {
+      "fromModule": "div_2",
+      "fromPort": "out1",
+      "toModule": "seq_root",
+      "toPort": "clock"
+    },
+    {
+      "fromModule": "seq_root",
+      "fromPort": "cv",
+      "toModule": "quant_root",
+      "toPort": "cv"
+    },
+    {
+      "fromModule": "quant_root",
+      "fromPort": "cv",
+      "toModule": "ensemble-vco_1",
+      "toPort": "pitch"
+    },
+    {
+      "fromModule": "quant_root",
+      "fromPort": "cv",
+      "toModule": "vco_bas",
+      "toPort": "vOct"
+    },
+    {
+      "fromModule": "div_1",
+      "fromPort": "out1",
+      "toModule": "seq_col",
+      "toPort": "clock"
+    },
+    {
+      "fromModule": "seq_col",
+      "fromPort": "cv",
+      "toModule": "quant_col",
+      "toPort": "cv"
+    },
+    {
+      "fromModule": "quant_col",
+      "fromPort": "cv",
+      "toModule": "wavetable_1",
+      "toPort": "vOct"
+    },
+    {
+      "fromModule": "ochd_1",
+      "fromPort": "out2",
+      "toModule": "wavetable_1",
+      "toPort": "position"
+    },
+    {
+      "fromModule": "ensemble-vco_1",
+      "fromPort": "mono",
+      "toModule": "mix_pad",
+      "toPort": "in1"
+    },
+    {
+      "fromModule": "wavetable_1",
+      "fromPort": "out",
+      "toModule": "mix_pad",
+      "toPort": "in2"
+    },
+    {
+      "fromModule": "mix_pad",
+      "fromPort": "out",
+      "toModule": "analog-vcf_1",
+      "toPort": "inL"
+    },
+    {
+      "fromModule": "ochd_1",
+      "fromPort": "out1",
+      "toModule": "atten_mod",
+      "toPort": "in1"
+    },
+    {
+      "fromModule": "atten_mod",
+      "fromPort": "out1",
+      "toModule": "analog-vcf_1",
+      "toPort": "cutoffCV"
+    },
+    {
+      "fromModule": "gate-seq_1",
+      "fromPort": "a",
+      "toModule": "gate-delay_1",
+      "toPort": "trig1"
+    },
+    {
+      "fromModule": "gate-delay_1",
+      "fromPort": "gate1",
+      "toModule": "adsr_pad",
+      "toPort": "gate"
+    },
+    {
+      "fromModule": "analog-vcf_1",
+      "fromPort": "outL",
+      "toModule": "vca_pad",
+      "toPort": "ch1In"
+    },
+    {
+      "fromModule": "adsr_pad",
+      "fromPort": "env",
+      "toModule": "vca_pad",
+      "toPort": "ch1CV"
+    },
+    {
+      "fromModule": "analog-vcf_1",
+      "fromPort": "outL",
+      "toModule": "vca_pad",
+      "toPort": "ch2In"
+    },
+    {
+      "fromModule": "slew_arc",
+      "fromPort": "out2",
+      "toModule": "vca_pad",
+      "toPort": "ch2CV"
+    },
+    {
+      "fromModule": "vca_pad",
+      "fromPort": "ch1Out",
+      "toModule": "chorus_1",
+      "toPort": "inL"
+    },
+    {
+      "fromModule": "vca_pad",
+      "fromPort": "ch1Out",
+      "toModule": "chorus_1",
+      "toPort": "inR"
+    },
+    {
+      "fromModule": "chorus_1",
+      "fromPort": "outL",
+      "toModule": "granulita_1",
+      "toPort": "inL"
+    },
+    {
+      "fromModule": "chorus_1",
+      "fromPort": "outR",
+      "toModule": "granulita_1",
+      "toPort": "inR"
+    },
+    {
+      "fromModule": "slew_arc",
+      "fromPort": "out2",
+      "toModule": "atten_mod",
+      "toPort": "in2"
+    },
+    {
+      "fromModule": "atten_mod",
+      "fromPort": "out2",
+      "toModule": "granulita_1",
+      "toPort": "blendCV"
+    },
+    {
+      "fromModule": "granulita_1",
+      "fromPort": "outL",
+      "toModule": "tape_1",
+      "toPort": "audio"
+    },
+    {
+      "fromModule": "granulita_1",
+      "fromPort": "outR",
+      "toModule": "tape_1",
+      "toPort": "inR"
+    },
+    {
+      "fromModule": "euclid_harp",
+      "fromPort": "trig",
+      "toModule": "seq_harp",
+      "toPort": "clock"
+    },
+    {
+      "fromModule": "seq_harp",
+      "fromPort": "cv",
+      "toModule": "quant_harp",
+      "toPort": "cv"
+    },
+    {
+      "fromModule": "quant_harp",
+      "fromPort": "cv",
+      "toModule": "pluck_1",
+      "toPort": "vOct"
+    },
+    {
+      "fromModule": "euclid_harp",
+      "fromPort": "trig",
+      "toModule": "pluck_1",
+      "toPort": "trigger"
+    },
+    {
+      "fromModule": "pluck_1",
+      "fromPort": "out",
+      "toModule": "dly_harp",
+      "toPort": "audio"
+    },
+    {
+      "fromModule": "euclid_bas",
+      "fromPort": "trig",
+      "toModule": "gate-delay_1",
+      "toPort": "trig2"
+    },
+    {
+      "fromModule": "gate-delay_1",
+      "fromPort": "gate2",
+      "toModule": "adsr_bas",
+      "toPort": "gate"
+    },
+    {
+      "fromModule": "vco_bas",
+      "fromPort": "ramp",
+      "toModule": "vcf_bas",
+      "toPort": "audio"
+    },
+    {
+      "fromModule": "vcf_bas",
+      "fromPort": "lpf",
+      "toModule": "vca_bas",
+      "toPort": "ch1In"
+    },
+    {
+      "fromModule": "adsr_bas",
+      "fromPort": "env",
+      "toModule": "vca_bas",
+      "toPort": "ch1CV"
+    },
+    {
+      "fromModule": "vca_bas",
+      "fromPort": "ch1Out",
+      "toModule": "vca_bas",
+      "toPort": "ch2In"
+    },
+    {
+      "fromModule": "slew_arc",
+      "fromPort": "out1",
+      "toModule": "vca_bas",
+      "toPort": "ch2CV"
+    },
+    {
+      "fromModule": "gate-seq_1",
+      "fromPort": "b",
+      "toModule": "snare-pro_1",
+      "toPort": "rimTrig"
+    },
+    {
+      "fromModule": "gate-seq_1",
+      "fromPort": "velB",
+      "toModule": "snare-pro_1",
+      "toPort": "vel"
+    },
+    {
+      "fromModule": "gate-seq_1",
+      "fromPort": "c",
+      "toModule": "hat_1",
+      "toPort": "trigClosed"
+    },
+    {
+      "fromModule": "gate-seq_1",
+      "fromPort": "velC",
+      "toModule": "hat_1",
+      "toPort": "vel"
+    },
+    {
+      "fromModule": "gate-seq_1",
+      "fromPort": "d",
+      "toModule": "adsr_tick",
+      "toPort": "gate"
+    },
+    {
+      "fromModule": "nse_1",
+      "fromPort": "noise",
+      "toModule": "vca_tick",
+      "toPort": "ch1In"
+    },
+    {
+      "fromModule": "adsr_tick",
+      "fromPort": "env",
+      "toModule": "vca_tick",
+      "toPort": "ch1CV"
+    },
+    {
+      "fromModule": "vca_tick",
+      "fromPort": "ch1Out",
+      "toModule": "vcf_tick",
+      "toPort": "audio"
+    },
+    {
+      "fromModule": "snare-pro_1",
+      "fromPort": "out",
+      "toModule": "mix_clkL",
+      "toPort": "in1"
+    },
+    {
+      "fromModule": "hat_1",
+      "fromPort": "out",
+      "toModule": "mix_clkL",
+      "toPort": "in2"
+    },
+    {
+      "fromModule": "vcf_tick",
+      "fromPort": "bpf",
+      "toModule": "mix_clkL",
+      "toPort": "in3"
+    },
+    {
+      "fromModule": "snare-pro_1",
+      "fromPort": "out",
+      "toModule": "mix_clkR",
+      "toPort": "in1"
+    },
+    {
+      "fromModule": "hat_1",
+      "fromPort": "out",
+      "toModule": "mix_clkR",
+      "toPort": "in2"
+    },
+    {
+      "fromModule": "vcf_tick",
+      "fromPort": "bpf",
+      "toModule": "mix_clkR",
+      "toPort": "in3"
+    },
+    {
+      "fromModule": "mix_clkL",
+      "fromPort": "out",
+      "toModule": "vca_clk",
+      "toPort": "ch1In"
+    },
+    {
+      "fromModule": "slew_arc",
+      "fromPort": "out1",
+      "toModule": "vca_clk",
+      "toPort": "ch1CV"
+    },
+    {
+      "fromModule": "mix_clkR",
+      "fromPort": "out",
+      "toModule": "vca_clk",
+      "toPort": "ch2In"
+    },
+    {
+      "fromModule": "slew_arc",
+      "fromPort": "out1",
+      "toModule": "vca_clk",
+      "toPort": "ch2CV"
+    },
+    {
+      "fromModule": "div_2",
+      "fromPort": "out2",
+      "toModule": "seq_arc_p",
+      "toPort": "clock"
+    },
+    {
+      "fromModule": "div_2",
+      "fromPort": "out2",
+      "toModule": "seq_arc_g",
+      "toPort": "clock"
+    },
+    {
+      "fromModule": "seq_arc_p",
+      "fromPort": "cv",
+      "toModule": "slew_arc",
+      "toPort": "in1"
+    },
+    {
+      "fromModule": "seq_arc_g",
+      "fromPort": "cv",
+      "toModule": "slew_arc",
+      "toPort": "in2"
+    },
+    {
+      "fromModule": "chorus_1",
+      "fromPort": "outL",
+      "toModule": "mix_wetL",
+      "toPort": "in1"
+    },
+    {
+      "fromModule": "pluck_1",
+      "fromPort": "out",
+      "toModule": "mix_wetL",
+      "toPort": "in2"
+    },
+    {
+      "fromModule": "dly_harp",
+      "fromPort": "out",
+      "toModule": "mix_wetL",
+      "toPort": "in3"
+    },
+    {
+      "fromModule": "tape_1",
+      "fromPort": "out",
+      "toModule": "mix_wetL",
+      "toPort": "in4"
+    },
+    {
+      "fromModule": "chorus_1",
+      "fromPort": "outR",
+      "toModule": "mix_wetR",
+      "toPort": "in1"
+    },
+    {
+      "fromModule": "pluck_1",
+      "fromPort": "out",
+      "toModule": "mix_wetR",
+      "toPort": "in2"
+    },
+    {
+      "fromModule": "dly_harp",
+      "fromPort": "out",
+      "toModule": "mix_wetR",
+      "toPort": "in3"
+    },
+    {
+      "fromModule": "tape_1",
+      "fromPort": "outR",
+      "toModule": "mix_wetR",
+      "toPort": "in4"
+    },
+    {
+      "fromModule": "mix_wetL",
+      "fromPort": "out",
+      "toModule": "verb_1",
+      "toPort": "audioL"
+    },
+    {
+      "fromModule": "mix_wetR",
+      "fromPort": "out",
+      "toModule": "verb_1",
+      "toPort": "audioR"
+    },
+    {
+      "fromModule": "verb_1",
+      "fromPort": "outL",
+      "toModule": "mix_mL",
+      "toPort": "in1"
+    },
+    {
+      "fromModule": "vca_bas",
+      "fromPort": "ch2Out",
+      "toModule": "mix_mL",
+      "toPort": "in2"
+    },
+    {
+      "fromModule": "vca_clk",
+      "fromPort": "ch1Out",
+      "toModule": "mix_mL",
+      "toPort": "in3"
+    },
+    {
+      "fromModule": "vca_pad",
+      "fromPort": "ch2Out",
+      "toModule": "mix_mL",
+      "toPort": "in4"
+    },
+    {
+      "fromModule": "verb_1",
+      "fromPort": "outR",
+      "toModule": "mix_mR",
+      "toPort": "in1"
+    },
+    {
+      "fromModule": "vca_bas",
+      "fromPort": "ch2Out",
+      "toModule": "mix_mR",
+      "toPort": "in2"
+    },
+    {
+      "fromModule": "vca_clk",
+      "fromPort": "ch2Out",
+      "toModule": "mix_mR",
+      "toPort": "in3"
+    },
+    {
+      "fromModule": "vca_pad",
+      "fromPort": "ch2Out",
+      "toModule": "mix_mR",
+      "toPort": "in4"
+    },
+    {
+      "fromModule": "mix_mL",
+      "fromPort": "out",
+      "toModule": "warm_1",
+      "toPort": "inL"
+    },
+    {
+      "fromModule": "mix_mR",
+      "fromPort": "out",
+      "toModule": "warm_1",
+      "toPort": "inR"
+    },
+    {
+      "fromModule": "warm_1",
+      "fromPort": "outL",
+      "toModule": "db_1",
+      "toPort": "L"
+    },
+    {
+      "fromModule": "warm_1",
+      "fromPort": "outR",
+      "toModule": "db_1",
+      "toPort": "R"
+    },
+    {
+      "fromModule": "db_1",
+      "fromPort": "outL",
+      "toModule": "out_1",
+      "toPort": "L"
+    },
+    {
+      "fromModule": "db_1",
+      "fromPort": "outR",
+      "toModule": "out_1",
+      "toPort": "R"
+    }
+  ],
+  "params": {
+    "clk_1": {
+      "pause": 0,
+      "rate": 0.371466
+    },
+    "div_1": {
+      "rate1": 0.0,
+      "rate2": 0.4375
+    },
+    "div_2": {
+      "rate1": 0.4375,
+      "rate2": 0.25
+    },
+    "gate-seq_1": {
+      "fill": 0,
+      "fillFirst": 1,
+      "fillLast": 1,
+      "pattern": [
+        {
+          "cells": [
+            1,
+            -1,
+            1,
+            1,
+            -1,
+            -1,
+            -1,
+            -1,
+            1,
+            -1,
+            -1,
+            1,
+            -1,
+            1,
+            -1,
+            -1,
+            1,
+            -1,
+            1,
+            1,
+            -1,
+            -1,
+            -1,
+            -1,
+            1,
+            -1,
+            -1,
+            1,
+            -1,
+            1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ],
+          "delay": 0,
+          "gateLength": 28,
+          "length": 32,
+          "mute": 0,
+          "probability": 100,
+          "ratio": 1,
+          "rotation": 0,
+          "swing": 56,
+          "velocities": [
+            9.5,
+            8.0,
+            7.2,
+            8.6,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            9.0,
+            8.0,
+            8.0,
+            6.8,
+            8.0,
+            8.2,
+            8.0,
+            8.0,
+            9.6,
+            8.0,
+            7.5,
+            8.8,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            9.2,
+            8.0,
+            8.0,
+            7.2,
+            8.0,
+            8.2,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0
+          ]
+        },
+        {
+          "cells": [
+            1,
+            -1,
+            -1,
+            -1,
+            1,
+            -1,
+            -1,
+            1,
+            -1,
+            -1,
+            1,
+            -1,
+            1,
+            -1,
+            -1,
+            1,
+            -1,
+            -1,
+            1,
+            -1,
+            1,
+            -1,
+            -1,
+            1,
+            -1,
+            -1,
+            -1,
+            1,
+            1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ],
+          "delay": 0,
+          "gateLength": 14,
+          "length": 32,
+          "mute": 0,
+          "probability": 90,
+          "ratio": 1,
+          "rotation": 0,
+          "swing": 56,
+          "velocities": [
+            6.5,
+            8.0,
+            8.0,
+            8.0,
+            8.2,
+            8.0,
+            8.0,
+            4.8,
+            8.0,
+            8.0,
+            7.2,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            3.8,
+            8.0,
+            8.0,
+            5.6,
+            8.0,
+            8.4,
+            8.0,
+            8.0,
+            4.4,
+            8.0,
+            8.0,
+            8.0,
+            6.8,
+            7.8,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0
+          ]
+        },
+        {
+          "cells": [
+            -1,
+            -1,
+            1,
+            -1,
+            -1,
+            1,
+            1,
+            -1,
+            -1,
+            1,
+            -1,
+            -1,
+            -1,
+            1,
+            1,
+            -1,
+            1,
+            -1,
+            -1,
+            1,
+            -1,
+            1,
+            -1,
+            -1,
+            1,
+            -1,
+            1,
+            -1,
+            -1,
+            -1,
+            1,
+            1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ],
+          "delay": 0,
+          "gateLength": 12,
+          "length": 32,
+          "mute": 0,
+          "probability": 88,
+          "ratio": 1,
+          "rotation": 0,
+          "swing": 57,
+          "velocities": [
+            8.0,
+            8.0,
+            6.2,
+            8.0,
+            8.0,
+            4.2,
+            7.4,
+            8.0,
+            8.0,
+            5.0,
+            8.0,
+            8.0,
+            8.0,
+            6.8,
+            8.0,
+            8.0,
+            5.4,
+            8.0,
+            8.0,
+            7.2,
+            8.0,
+            4.0,
+            8.0,
+            8.0,
+            6.6,
+            8.0,
+            7.8,
+            8.0,
+            8.0,
+            8.0,
+            5.2,
+            7.4,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0
+          ]
+        },
+        {
+          "cells": [
+            -1,
+            -1,
+            -1,
+            1,
+            -1,
+            -1,
+            -1,
+            -1,
+            1,
+            -1,
+            -1,
+            1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            1,
+            -1,
+            -1,
+            -1,
+            -1,
+            1,
+            -1,
+            -1,
+            1,
+            -1,
+            -1,
+            -1,
+            1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ],
+          "delay": 0,
+          "gateLength": 10,
+          "length": 32,
+          "mute": 0,
+          "probability": 84,
+          "ratio": 1,
+          "rotation": 0,
+          "swing": 56,
+          "velocities": [
+            8.0,
+            8.0,
+            8.0,
+            7.5,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            5.2,
+            8.0,
+            8.0,
+            6.4,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            7.8,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            5.8,
+            8.0,
+            8.0,
+            6.8,
+            8.0,
+            8.0,
+            8.0,
+            8.2,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0,
+            8.0
+          ]
+        }
+      ],
+      "presets": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    "euclid_harp": {
+      "length": 12,
+      "hits": 5,
+      "rotate": 2
+    },
+    "euclid_bas": {
+      "length": 16,
+      "hits": 3,
+      "rotate": 0
+    },
+    "seq_root": {
+      "direction": 0,
+      "length": 4,
+      "range": 1,
+      "step1": 0.500833,
+      "gate1": 1,
+      "step2": 0.625833,
+      "gate2": 1,
+      "step3": 0.709167,
+      "gate3": 1,
+      "step4": 0.4175,
+      "gate4": 1,
+      "step5": 0.0,
+      "gate5": 1,
+      "step6": 0.0,
+      "gate6": 1,
+      "step7": 0.0,
+      "gate7": 1,
+      "step8": 0.0,
+      "gate8": 1
+    },
+    "quant_root": {
+      "scale": 11,
+      "semitone": 6,
+      "octave": -1
+    },
+    "seq_col": {
+      "direction": 0,
+      "length": 8,
+      "range": 1,
+      "step1": 0.625833,
+      "gate1": 1,
+      "step2": 0.625833,
+      "gate2": 1,
+      "step3": 0.7925,
+      "gate3": 1,
+      "step4": 0.7925,
+      "gate4": 1,
+      "step5": 0.500833,
+      "gate5": 1,
+      "step6": 0.500833,
+      "gate6": 1,
+      "step7": 0.7925,
+      "gate7": 1,
+      "step8": 0.7925,
+      "gate8": 1
+    },
+    "quant_col": {
+      "scale": 11,
+      "semitone": 6,
+      "octave": 0
+    },
+    "seq_harp": {
+      "direction": 2,
+      "length": 7,
+      "range": 1,
+      "step1": 0.500833,
+      "gate1": 1,
+      "step2": 0.625833,
+      "gate2": 1,
+      "step3": 0.7925,
+      "gate3": 1,
+      "step4": 0.500833,
+      "gate4": 1,
+      "step5": 0.7925,
+      "gate5": 1,
+      "step6": 0.9175,
+      "gate6": 1,
+      "step7": 0.625833,
+      "gate7": 1,
+      "step8": 0.0,
+      "gate8": 1
+    },
+    "quant_harp": {
+      "scale": 11,
+      "semitone": 6,
+      "octave": 0
+    },
+    "gate-delay_1": {
+      "delay1": 0.0,
+      "length1": 0.51,
+      "delay2": 0.0,
+      "length2": 0.63
+    },
+    "adsr_pad": {
+      "attack": 0.22,
+      "decay": 0.48,
+      "sustain": 0.86,
+      "release": 0.46
+    },
+    "adsr_bas": {
+      "attack": 0.28,
+      "decay": 0.6,
+      "sustain": 0.52,
+      "release": 0.62
+    },
+    "adsr_tick": {
+      "attack": 0.04,
+      "decay": 0.12,
+      "sustain": 0.0,
+      "release": 0.1
+    },
+    "seq_arc_p": {
+      "direction": 0,
+      "length": 5,
+      "range": 2,
+      "step1": 0.0,
+      "gate1": 1,
+      "step2": 0.86,
+      "gate2": 1,
+      "step3": 1.0,
+      "gate3": 1,
+      "step4": 0.0,
+      "gate4": 1,
+      "step5": 0.48,
+      "gate5": 1,
+      "step6": 0.0,
+      "gate6": 1,
+      "step7": 0.0,
+      "gate7": 1,
+      "step8": 0.0,
+      "gate8": 1
+    },
+    "seq_arc_g": {
+      "direction": 0,
+      "length": 5,
+      "range": 2,
+      "step1": 0.04,
+      "gate1": 1,
+      "step2": 0.44,
+      "gate2": 1,
+      "step3": 1.0,
+      "gate3": 1,
+      "step4": 0.1,
+      "gate4": 1,
+      "step5": 0.34,
+      "gate5": 1,
+      "step6": 0.0,
+      "gate6": 1,
+      "step7": 0.0,
+      "gate7": 1,
+      "step8": 0.0,
+      "gate8": 1
+    },
+    "slew_arc": {
+      "rate1": 0.34,
+      "rate2": 0.7
+    },
+    "ochd_1": {
+      "rate": 0.14,
+      "rateCvAmt": 1.0
+    },
+    "ensemble-vco_1": {
+      "root": 0.5625,
+      "pitch": 0.0,
+      "fine": 0.0,
+      "scaleGroup": 1,
+      "scale": 1,
+      "crossfade": 0.0,
+      "oscillatorCount": 6,
+      "spread": 0.8,
+      "detune": 0.005,
+      "drift": 0.006,
+      "balance": 0.9,
+      "wave": 0,
+      "crossFm": 0.0,
+      "crossFmMode": 0,
+      "twist": 0.0,
+      "twistMode": 0,
+      "warp": 0.04,
+      "warpMode": 0,
+      "stereoMode": 0,
+      "freezeMode": 0,
+      "freeze": 0,
+      "learnMode": 0,
+      "learnNote": 7,
+      "addNote": 0,
+      "deleteNote": 0,
+      "resetScale": 0
+    },
+    "wavetable_1": {
+      "coarse": 0.47256,
+      "fine": 0.0,
+      "bank": 0,
+      "collection": 0,
+      "interp": 1,
+      "position": 0.1,
+      "scanAmt": 0.08,
+      "fmAmt": 0.0,
+      "level": 0.94
+    },
+    "mix_pad": {
+      "lvl1": 0.56,
+      "lvl2": 0.32,
+      "lvl3": 0.0,
+      "lvl4": 0.0
+    },
+    "analog-vcf_1": {
+      "cutoff": 0.92,
+      "resonance": 0.08,
+      "drive": 0.02,
+      "cvAmt": 0.22,
+      "response": 0,
+      "mode": 0
+    },
+    "vca_pad": {
+      "ch1Gain": 1.0,
+      "ch2Gain": 0.42
+    },
+    "chorus_1": {
+      "rate": 0.16,
+      "depth": 0.2,
+      "mix": 0.52
+    },
+    "pluck_1": {
+      "pitch": 0.4517,
+      "mode": 0,
+      "decay": 0.8,
+      "damp": 0.92,
+      "position": 0.28,
+      "pressure": 0.52
+    },
+    "dly_harp": {
+      "time": 0.27778,
+      "feedback": 0.34,
+      "mix": 1.0
+    },
+    "vco_bas": {
+      "coarse": 0.237566,
+      "fine": 0.0,
+      "glide": 5.0
+    },
+    "vcf_bas": {
+      "cutoff": 0.4,
+      "resonance": 0.06
+    },
+    "vca_bas": {
+      "ch1Gain": 0.92,
+      "ch2Gain": 0.88
+    },
+    "snare-pro_1": {
+      "tune": 0.82,
+      "body": 0.28,
+      "snappy": 0.24,
+      "wireDecay": 0.048,
+      "tone": 0.72,
+      "drive": 0.14
+    },
+    "hat_1": {
+      "model": 1,
+      "blend": 0.6,
+      "decay": 0.055,
+      "sizzle": 0.8
+    },
+    "nse_1": {
+      "rate": 0.86,
+      "vcaMode": 0
+    },
+    "vcf_tick": {
+      "cutoff": 0.74,
+      "resonance": 0.28
+    },
+    "vca_tick": {
+      "ch1Gain": 0.46,
+      "ch2Gain": 0.0
+    },
+    "atten_mod": {
+      "atten1": 0.55,
+      "offset1": 0.5,
+      "atten2": 0.8,
+      "offset2": 0.5
+    },
+    "granulita_1": {
+      "blend": 0.24,
+      "pitch": 1.0,
+      "chord": 0.0,
+      "voice": 0.0,
+      "verb": 0.06,
+      "count": 0.34,
+      "length": 0.58,
+      "direction": 2,
+      "hitMode": 1
+    },
+    "tape_1": {
+      "time": 0.541986,
+      "feedback": 0.26,
+      "mix": 0.54,
+      "drive": 0.03,
+      "age": 0.14,
+      "lowCut": 0.78,
+      "wow": 0.004,
+      "crinkle": 0.002,
+      "hiss": 0.0,
+      "freeze": 0,
+      "recordMode": 0,
+      "transport": 0,
+      "headMode": 1
+    },
+    "mix_wetL": {
+      "lvl1": 0.82,
+      "lvl2": 0.96,
+      "lvl3": 0.14,
+      "lvl4": 0.86
+    },
+    "mix_wetR": {
+      "lvl1": 0.82,
+      "lvl2": 0.14,
+      "lvl3": 0.96,
+      "lvl4": 0.86
+    },
+    "verb_1": {
+      "mode": 1,
+      "time": 0.5,
+      "damp": 0.16,
+      "lowCut": 320.0,
+      "preDelay": 20.0,
+      "modDepth": 0.08,
+      "mix": 0.22
+    },
+    "mix_clkL": {
+      "lvl1": 0.86,
+      "lvl2": 0.18,
+      "lvl3": 0.3,
+      "lvl4": 0.0
+    },
+    "mix_clkR": {
+      "lvl1": 0.28,
+      "lvl2": 1.0,
+      "lvl3": 0.9,
+      "lvl4": 0.0
+    },
+    "vca_clk": {
+      "ch1Gain": 1.0,
+      "ch2Gain": 1.0
+    },
+    "mix_mL": {
+      "lvl1": 0.94,
+      "lvl2": 0.76,
+      "lvl3": 1.0,
+      "lvl4": 0.42
+    },
+    "mix_mR": {
+      "lvl1": 0.94,
+      "lvl2": 0.76,
+      "lvl3": 1.0,
+      "lvl4": 0.42
+    },
+    "warm_1": {
+      "drive": 0.14,
+      "comp": 0.08,
+      "hiCut": 0.98,
+      "gate": 0.0,
+      "mix": 0.88,
+      "outLvl": 0.95,
+      "distType": 0,
+      "loCut": 1
+    },
+    "db_1": {
+      "hold": 1,
+      "mode": 1
+    },
+    "out_1": {
+      "volume": 0.95
+    },
+    "spacer_1": {
+      "hp": 3,
+      "style": 4
+    },
+    "spacer_2": {
+      "hp": 10,
+      "style": 2
+    },
+    "spacer_3": {
+      "hp": 23,
+      "style": 4
+    }
+  },
+  "midiMappings": {}
+}
