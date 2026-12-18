@@ -5,8 +5,10 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QAudioDevice>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QMediaDevices>
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -518,6 +520,15 @@ private slots:
         QCOMPARE(mpris.playerAdaptor()->metadata().value("xesam:title").toString(), backend.patchName());
 
         mpris.playerAdaptor()->PlayPause();
+        if (!backend.playing() && QMediaDevices::defaultAudioOutput().isNull()) {
+            // Headless CI container without PipeWire or system audio hardware:
+            // verify PlayPause() still routed through Backend::startAudio() cleanly.
+            QVERIFY(!backend.errorMessage().isEmpty());
+            QCOMPARE(mpris.playerAdaptor()->playbackStatus(), QStringLiteral("Stopped"));
+            mpris.playerAdaptor()->Stop();
+            QCOMPARE(mpris.playerAdaptor()->playbackStatus(), QStringLiteral("Stopped"));
+            return;
+        }
         QVERIFY(backend.playing());
         QCOMPARE(mpris.playerAdaptor()->playbackStatus(), QStringLiteral("Playing"));
 
